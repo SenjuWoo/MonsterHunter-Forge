@@ -15,7 +15,7 @@ Evidence format: `cmd:<command> @ <commit> exit=<n>`. `GATE` = `mhforge verify`,
 | T8 | Deploy: install, uninstall, receipts; log analysis | done | T3 | cmd:TESTS | cmd:python -I tests/run_tests.py @ c921483 exit=0 (62 tests) |
 | T9 | Every preset scaffolds, validates and packages reproducibly | done | T4, T5 | cmd:GATE (presets scaffold) | cmd:mhforge verify @ c921483 exit=0 |
 | T10 | Docs, skill, installer, CI, repo hygiene | done | T5 | cmd:GATE (version mirrors) | cmd:mhforge verify @ c921483 exit=0 |
-| T11 | Runtime tier: a forge-built script loads in the real game | done | T8 | cmd:mhforge log --script mhforge_load_probe | log line "Running script ...mhforge_load_probe.lua" 2026-12-04 00:41:42 @ 95d7d70; probe then uninstalled. The game itself crashed 13 s later, and again without the probe (stale REFramework), so nothing past load was observed |
+| T11 | Runtime tier: a forge-built script loads in the real game | partial | T8 | cmd:mhforge log --script mhforge_load_probe | log line "Running script ...mhforge_load_probe.lua" 2026-12-04 00:41:42 @ 95d7d70; probe then uninstalled. The game itself crashed 13 s later, and again without the probe (stale REFramework), so nothing past load was observed. cmd:mhforge log --script mhforge_load_probe @ 95d7d70 exit=1 (it counted a first-run config read as an error; reclassified as a note in ba7a9e4, not yet rerun on a real session). Rerun: STATE.md next action |
 | T12 | Independent verifier pass | done | T1-T11 | verifier verdict | FAIL @ 95d7d70: 2 major, 13 minor. Fixed in c921483 with tests for both majors; not re-run by the verifier |
 | T13 | Commit, tag v0.1.0, install on this machine, doctor by name | done | T12 | cmd:mhforge doctor | cmd:mhforge doctor (by name, from another folder) @ c921483 exit=0 |
 
@@ -37,7 +37,7 @@ See DECISIONS.md.
 
 ## Risks
 
-- A game update can raise a version suffix: `mhforge index` reports drift; `data/games.json` is one edit.
+- A game update can raise a version suffix: `mhforge doctor` reports drift (after `mhforge index`); `data/games.json` is one edit.
 - `observed` facts are counted across community mods, not specified by the game.
 - REFramework API names in `data/lua-api.json` are a snapshot; lint warns only.
 - Visual correctness of an asset mod cannot be checked by the forge; it stops at structure and load.

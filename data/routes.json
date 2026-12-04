@@ -30,7 +30,7 @@
      "words": ["nude body", "nude skin", "body texture", "body skin", "skin mod", "nipples", "genitals", "pussy", "vagina", "penis", "cock", "pubic hair", "pubes", "bush", "tan lines", "tattoo", "womb tattoo", "body hair", "anatomy", "areola"],
      "facts": ["textures-need-pak", "pak-mods-folder", "fluffy-modinfo", "character-groups"]},
     {"id": "body-shape", "priority": 1, "preset": "fbs-body-preset", "title": "Body shape preset (Female Body Sliders)",
-     "words": ["body slider", "body sliders", "slider", "sliders", "slider preset", "bust", "bigger boobs", "boobs bigger", "bigger butt", "bigger ass", "fbs", "body shape", "bodyshape", "preset", "bigger breasts", "big boobs", "breast size", "butt size", "thicc", "thick", "curvy", "milf", "hips", "thighs", "waist size", "busty", "slim", "muscular", "proportions"],
+     "words": ["body slider", "body sliders", "slider", "sliders", "slider preset", "bust", "bigger boobs", "boobs bigger", "bigger butt", "bigger ass", "fbs", "body shape", "bodyshape", "preset", "bigger breasts", "big boobs", "breast size", "butt size", "thicc", "thick body", "thick thighs", "curvy", "milf", "hips", "thighs", "waist size", "busty", "slim", "muscular", "proportions"],
      "facts": ["fbs-presets", "reframework-layout"]},
     {"id": "npc", "priority": 1, "preset": "npc-reskin", "title": "Change an NPC's look",
      "words": ["npc", "alma", "gemma", "olivia", "handler", "smith", "clerk", "erik", "werner", "fabius", "rosso", "receptionist", "bartender", "villager"],

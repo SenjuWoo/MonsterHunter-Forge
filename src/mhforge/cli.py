@@ -659,7 +659,9 @@ def main(argv=None):
         pass
     try:
         parser, _ = build_parser()
-        if not argv or argv[0] in ("-h", "--help", "help"):
+        if argv and argv[0] == "--version":
+            out, code = {"ok": True, "version": __version__}, OK
+        elif not argv or argv[0] in ("-h", "--help", "help"):
             out, code = cmd_capabilities(argparse.Namespace(command=None))
         else:
             args = parser.parse_args(argv)

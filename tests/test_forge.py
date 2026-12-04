@@ -556,6 +556,18 @@ class DeployTests(Base):
         with open(installed) as f:
             self.assertEqual(f.read(), '{"L_Bust_HJ_00ScalevecX": 0.4}')
         self.assertEqual(run("fbs", "info", installed, "--game-dir", g)[0], OK)
+        # listing skips what is not a body-shape preset: an empty file, a face preset
+        for rel, text in (("FBSPresets/ArmPartsEnable/PartsEnable.json", ""), ("AlmaBSPresets/FacePresets/f.json", '{"JawScalevecX": 1}')):
+            os.makedirs(os.path.dirname(os.path.join(g, "reframework", "data", rel)), exist_ok=True)
+            with open(os.path.join(g, "reframework", "data", rel), "w") as f:
+                f.write(text)
+        code, out = run("fbs", "list", "--game-dir", g)
+        self.assertEqual((code, [p["name"] for p in out["presets"]]), (OK, ["x"]))
+        copy = self.path("copy.json")
+        shutil.copyfile(installed, copy)
+        self.assertEqual(run("fbs", "scale", copy, "--match", "Bust", "--factor", "nan")[0], USAGE)
+        self.assertEqual(run("fbs", "set", copy, "L_Bust_HJ_00ScalevecX=inf")[0], USAGE)
+        self.assertEqual(run("--version")[1]["version"], cli.__version__)
         # the mod manager's staging folder is an input too
         staging = os.path.join(os.environ["APPDATA"], "Vortex", "monsterhunterwilds", "x")
         self.assertEqual(run("new", "X", "--preset", "lua-script", "--dir", staging, "--no-git")[0], USAGE)

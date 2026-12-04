@@ -40,9 +40,9 @@ def read_json(path):
         with open(path, encoding="utf-8-sig") as f:
             return json.load(f)
     except FileNotFoundError:
-        raise CliError("file not found: %s" % path, USAGE)
+        raise CliError("file not found: %s" % path, USAGE, fix="check the path; quote it when it has spaces")
     except json.JSONDecodeError as e:
-        raise CliError("not valid JSON: %s (%s)" % (path, e), FAIL)
+        raise CliError("not valid JSON: %s (%s)" % (path, e), FAIL, fix="repair the file at the line and column named, or restore it from Git")
 
 
 def write_text(path, text, newline="\n"):

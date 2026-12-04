@@ -23,7 +23,9 @@ def installed_presets(game_dir):
                 full = os.path.join(root, *parts)
                 try:  # a body-shape preset is a flat object of bone vectors; face, hair and switch files are not listed
                     doc = read_json(full)
-                except (OSError, ValueError):
+                except (CliError, OSError, ValueError):  # an empty or broken file in the game folder is not ours to report
+                    continue
+                if any("face" in p.lower() for p in parts[:-1]):
                     continue
                 if isinstance(doc, dict) and any("vec" in k for k in doc):
                     out.append({"folder": "/".join(parts[:-1]), "name": parts[-1][:-5], "path": full})
@@ -85,6 +87,8 @@ def _match(preset, pattern):
 def scale(path, pattern, factor, only=None):
     """Multiply every matching number; --only Scalevec (or Posvec / Eulervec) narrows it to one kind of axis."""
     fp, preset = _load(path)
+    if factor != factor or factor in (float("inf"), float("-inf")):
+        raise CliError("--factor must be a finite number", USAGE, fix="mhforge fbs scale <preset> --match Bust --factor 1.3")
     changed = {}
     for k in _match(preset, pattern):
         if only and only.lower() not in k.lower():
@@ -114,8 +118,10 @@ def set_values(path, pairs):
         elif isinstance(old, (int, float)):
             try:
                 new = float(v)
+                if new != new or abs(new) == float("inf"):
+                    raise ValueError(v)
             except ValueError:
-                raise CliError("%s is a number, got: %s" % (k, v), USAGE)
+                raise CliError("%s is a number, got: %s" % (k, v), USAGE, fix="mhforge fbs set <preset> %s=0.3" % k)
         else:
             new = v
         changed[k] = [old, new]

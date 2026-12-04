@@ -14,13 +14,17 @@
 
 ## Next action
 
-None open for 0.1.0. See "Open items" for what a later version would take on.
+Finish the runtime tier once the game starts again: update REFramework to the current nightly (the installed
+build is older than the game's last update and the game crashes at start with or without mods), then
+`mhforge new "Load Probe" --preset lua-script`, `mhforge install <project> --scripts`, start the game,
+`mhforge log --script load_probe` must exit 0, `mhforge uninstall <project>`.
 
 ## Open items
 
+- Runtime tier is partial: REFramework ran a forge-built script ("Running script" line seen), then the game
+  crashed for an unrelated reason, so `mhforge log --script` has not yet exited 0 on a real session.
 - Rise and World profiles are unverified (no install to measure).
 - No texture conversion or mesh authoring in the forge; routed to external tools.
-- `fbs list` also lists non-preset JSON files that sit in the preset folders.
 - Publication to GitHub waits for the owner's word.
 
 ## Build and run

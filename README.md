@@ -13,6 +13,8 @@ their facts are not yet confirmed against an install.
 
 ## Install
 
+From a checkout (the clone address applies once the repository is published):
+
 ```powershell
 git clone https://github.com/SenjuWoo/MonsterHunter-Forge
 ```
