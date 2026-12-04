@@ -81,6 +81,11 @@ def cmd_doctor(a):
             r = relog.analyze(rf["log"])
             rf["last_session"] = {"scripts_run": len(r["scripts_run"]), "mod_paks_loaded": len(r["mod_paks_loaded"]),
                                   "errors": r["errors"], "top_errors": r["error_groups"][:3]}
+            if r.get("crashed"):  # reported, not fatal: the forge still works, the game does not
+                rf["last_session"]["crashed"] = r["crashed"]["time"]
+                rf["warning"] = "the game crashed in its last session" + (
+                    " and REFramework is older than the game executable: install the latest REFramework nightly (mhforge tools)"
+                    if rf.get("older_than_game") else ": mhforge log shows the errors before it")
         groups["reframework"] = rf
         groups["mod_managers"] = game.managers(gdir, prof) or {"note": "none found: mods can still be installed by hand"}
         slots = game.pak_slots(gdir)

@@ -101,6 +101,11 @@ def reframework(game_dir, prof):
     link = os.path.join(game_dir, "dinput8.dll")
     if os.path.islink(link):
         out["deployed_by_link"] = os.path.realpath(link)
+    exe = os.path.join(game_dir, prof["exe"])
+    try:  # the loader hooks the game by pattern: a build older than the game's last update often fails to
+        out["older_than_game"] = os.path.getmtime(os.path.realpath(link)) < os.path.getmtime(exe)
+    except OSError:
+        pass
     log = os.path.join(game_dir, prof.get("reframework_log", "re2_framework_log.txt"))
     if not os.path.isfile(log):
         return out

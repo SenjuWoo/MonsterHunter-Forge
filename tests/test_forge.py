@@ -476,8 +476,12 @@ class ScanTests(Base):
                     "[2026-01-01 10:00:02.100] [REFramework] [info] [Good Mod] loaded\n"
                     "[2026-01-01 10:00:03.000] [REFramework] [info] [ScriptState] Running script G\\reframework\\autorun\\bad_mod.lua...\n"
                     "[2026-01-01 10:00:03.100] [REFramework] [error] [ScriptState] G\\reframework\\autorun\\bad_mod.lua:3: attempt to index a nil value\n"
-                    "stack traceback:\n")
+                    "stack traceback:\n"
+                    "[2026-01-01 10:00:04.000] [REFramework] [error] [JSON] Failed to load file good_mod.json: parse error: unexpected end of input\n"
+                    "[2026-01-01 10:00:09.000] [REFramework] [error] Attempting to write dump to G\\reframework_crash.dmp\n")
         r = relog.analyze(log, "good_mod")
+        self.assertEqual(r["crashed"]["time"], "2026-01-01 10:00:09")
+        self.assertIn("notes", r["script"])  # a config file not written yet is a note, not an error of the script
         self.assertEqual((r["reframework"]["tag"], r["reframework"]["tdb_version"], r["scripts_run"], r["mod_paks_loaded"]),
                          ("v1.5.9.1", "81", ["good_mod.lua", "bad_mod.lua"], ["x0000-a.pak"]))
         self.assertEqual(r["script"]["verdict"], "loaded, no error line mentions it")

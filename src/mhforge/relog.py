@@ -15,7 +15,7 @@ def analyze(log_path, script=None, tail=15):
                        fix="REFramework writes re2_framework_log.txt into the game folder when the game starts with it installed")
     meta, scripts, paks, errors, mine = {}, [], [], [], []
     redirects = set()
-    first = last = None
+    first = last = crashed = None
     want = script.lower() if script else None
     with open(log_path, encoding="utf-8", errors="replace") as f:
         for raw in f:
@@ -42,10 +42,14 @@ def analyze(log_path, script=None, tail=15):
             mm = re.search(r"Redirecting load of (\S+) to custom pak at path: (.+)$", msg)
             if mm:
                 redirects.add((mm.group(1), os.path.basename(mm.group(2).replace("\\", "/"))))
-            if level in ("error", "critical"):
+            if "Attempting to write dump" in msg:
+                crashed = when
+            # a config file a script has not written yet: REFramework logs the failed read, the script falls back to defaults
+            first_run = level == "error" and "Failed to load file" in msg and "unexpected end of input" in msg
+            if level in ("error", "critical") and not first_run:
                 errors.append({"time": when, "source": source, "message": msg[:400]})
             if want and want in msg.lower():
-                mine.append({"time": when, "level": level, "message": msg[:400]})
+                mine.append({"time": when, "level": "note" if first_run else level, "message": msg[:400]})
     groups = collections.Counter()
     for e in errors:
         mm = re.search(r"([\w .\-']+\.lua)", e["message"]) or re.search(r"file ([\w\\/ .\-']+\.json)", e["message"])
@@ -55,10 +59,17 @@ def analyze(log_path, script=None, tail=15):
            "pak_redirects": [{"slot": a, "pak": b} for a, b in sorted(redirects)],
            "errors": len(errors), "error_groups": [{"what": k, "count": n} for k, n in groups.most_common(15)],
            "last_errors": errors[-tail:]}
+    if crashed:
+        out["crashed"] = {"time": crashed, "note": "the game crashed in this session (REFramework wrote reframework_crash.dmp). "
+                          "Many REFramework 'Failed to find' errors before it mean the REFramework build is older than the game: "
+                          "install the latest nightly. To clear a mod of blame, uninstall it and start the game again"}
     if want:
         ran = [s for s in scripts if want in s.lower()]
         errs = [x for x in mine if x["level"] in ("error", "critical")]
         out["script"] = {"query": script, "ran": bool(ran), "files": ran, "lines": mine[-tail:], "errors": len(errs),
                          "verdict": "not run: REFramework never loaded a script matching '%s' in this session" % script if not ran
                          else ("loaded with %d error line(s)" % len(errs) if errs else "loaded, no error line mentions it")}
+        notes = [x for x in mine if x["level"] == "note"]
+        if notes:
+            out["script"]["notes"] = "%d read(s) of a config file that does not exist yet: normal until the script saves its settings once" % len(notes)
     return out
