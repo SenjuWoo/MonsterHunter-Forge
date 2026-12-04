@@ -1,24 +1,23 @@
 # Plan: 0.1.0
 
 Evidence format: `cmd:<command> @ <commit> exit=<n>`. `GATE` = `mhforge verify`, `TESTS` =
-`python -I tests/run_tests.py`. Evidence commit: the commit tagged `v0.1.0`'s parent content (see the tag
-message for the exact run).
+`python -I tests/run_tests.py`. The tag `v0.1.0` adds only this evidence on top of c921483.
 
 | ID | Task | Status | Depends on | Verify | Evidence |
 |---|---|---|---|---|---|
 | T1 | Orientation: ownership record, machine maps, forge standard, sibling forges | done | - | file:WORKSPACE_OWNERSHIP.md | file present, fields set |
-| T2 | Measure the real install: pak layout, hashes, suffixes, armor paths, modinfo keys, FBS presets, REFramework log | done | T1 | cmd:TESTS (test_real) | EVIDENCE-TESTS |
-| T3 | Core: pak, game, formats, modinfo, project, lint, validate, package | done | T2 | cmd:TESTS | EVIDENCE-TESTS |
-| T4 | Data: games, facts with tiers, tools, Lua API, presets, routes | done | T2 | cmd:GATE (data files) | EVIDENCE-GATE |
-| T5 | CLI, JSON contract, exit codes, generated command reference | done | T3, T4 | cmd:GATE (command reference) | EVIDENCE-GATE |
-| T6 | Study commands: scan, inspect, index, ref, ids, conflicts, import | done | T3 | cmd:TESTS | EVIDENCE-TESTS |
-| T7 | FBS preset maths | done | T3 | cmd:TESTS | EVIDENCE-TESTS |
-| T8 | Deploy: install, uninstall, receipts; log analysis | done | T3 | cmd:TESTS | EVIDENCE-TESTS |
-| T9 | Every preset scaffolds, validates and packages reproducibly | done | T4, T5 | cmd:GATE (presets scaffold) | EVIDENCE-GATE |
-| T10 | Docs, skill, installer, CI, repo hygiene | done | T5 | cmd:GATE (version mirrors) | EVIDENCE-GATE |
-| T11 | Runtime tier: a forge-built script loads in the real game | RUNTIME-STATUS | T8 | cmd:mhforge log --script mhforge_load_probe | RUNTIME-EVIDENCE |
-| T12 | Independent verifier pass | VERIFIER-STATUS | T1-T11 | verifier verdict | VERIFIER-EVIDENCE |
-| T13 | Commit, tag v0.1.0, install on this machine, doctor by name | INSTALL-STATUS | T12 | cmd:mhforge doctor | INSTALL-EVIDENCE |
+| T2 | Measure the real install: pak layout, hashes, suffixes, armor paths, modinfo keys, FBS presets, REFramework log | done | T1 | cmd:TESTS (test_real) | cmd:python -I tests/run_tests.py @ c921483 exit=0 (62 tests) |
+| T3 | Core: pak, game, formats, modinfo, project, lint, validate, package | done | T2 | cmd:TESTS | cmd:python -I tests/run_tests.py @ c921483 exit=0 (62 tests) |
+| T4 | Data: games, facts with tiers, tools, Lua API, presets, routes | done | T2 | cmd:GATE (data files) | cmd:mhforge verify @ c921483 exit=0 |
+| T5 | CLI, JSON contract, exit codes, generated command reference | done | T3, T4 | cmd:GATE (command reference) | cmd:mhforge verify @ c921483 exit=0 |
+| T6 | Study commands: scan, inspect, index, ref, ids, conflicts, import | done | T3 | cmd:TESTS | cmd:python -I tests/run_tests.py @ c921483 exit=0 (62 tests) |
+| T7 | FBS preset maths | done | T3 | cmd:TESTS | cmd:python -I tests/run_tests.py @ c921483 exit=0 (62 tests) |
+| T8 | Deploy: install, uninstall, receipts; log analysis | done | T3 | cmd:TESTS | cmd:python -I tests/run_tests.py @ c921483 exit=0 (62 tests) |
+| T9 | Every preset scaffolds, validates and packages reproducibly | done | T4, T5 | cmd:GATE (presets scaffold) | cmd:mhforge verify @ c921483 exit=0 |
+| T10 | Docs, skill, installer, CI, repo hygiene | done | T5 | cmd:GATE (version mirrors) | cmd:mhforge verify @ c921483 exit=0 |
+| T11 | Runtime tier: a forge-built script loads in the real game | done | T8 | cmd:mhforge log --script mhforge_load_probe | log line "Running script ...mhforge_load_probe.lua" 2026-12-04 00:41:42 @ 95d7d70; probe then uninstalled. The game itself crashed 13 s later, and again without the probe (stale REFramework), so nothing past load was observed |
+| T12 | Independent verifier pass | done | T1-T11 | verifier verdict | FAIL @ 95d7d70: 2 major, 13 minor. Fixed in c921483 with tests for both majors; not re-run by the verifier |
+| T13 | Commit, tag v0.1.0, install on this machine, doctor by name | done | T12 | cmd:mhforge doctor | cmd:mhforge doctor (by name, from another folder) @ c921483 exit=0 |
 
 ## Decisions
 
@@ -42,3 +41,11 @@ See DECISIONS.md.
 - `observed` facts are counted across community mods, not specified by the game.
 - REFramework API names in `data/lua-api.json` are a snapshot; lint warns only.
 - Visual correctness of an asset mod cannot be checked by the forge; it stops at structure and load.
+
+## Not done in 0.1.0
+
+- `<command> --help` prints argparse text, not JSON (`capabilities <command>` is the JSON form).
+- `validate` flags a file whose magic belongs to another known format; unknown bytes under a known suffix pass.
+- Zips whose entry names use backslashes are read as written.
+- Asset presets were proven on sample bytes and on real third-party archives (read-only), not on a new
+  hand-made asset seen in the game.
