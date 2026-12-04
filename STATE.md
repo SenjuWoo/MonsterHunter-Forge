@@ -14,15 +14,16 @@
 
 ## Next action
 
-Finish the runtime tier once the game starts again: update REFramework to the current nightly (the installed
-build is older than the game's last update and the game crashes at start with or without mods), then
-`mhforge new "Load Probe" --preset lua-script`, `mhforge install <project> --scripts`, start the game,
-`mhforge log --script load_probe` must exit 0, `mhforge uninstall <project>`.
+Paused on REFramework: the game was updated on 2026-12-03 and crashes about 70 s after start even with the
+newest REFramework nightly (01466), with or without forge files. When a nightly that survives the new build is
+out: `mhforge doctor` (no crash warning after a session), then build one asset mod (a texture or armor preset)
+and take it to the "seen in game" tier.
 
 ## Open items
 
-- Runtime tier is partial: REFramework ran a forge-built script ("Running script" line seen), then the game
-  crashed for an unrelated reason, so `mhforge log --script` has not yet exited 0 on a real session.
+- Runtime tier reached "loaded" for scripts: `mhforge log --script` exited 0 on a real session. Nothing past
+  load was observed because the game crashes on its own until REFramework supports the new build.
+- No asset mod has been seen in game yet.
 - Rise and World profiles are unverified (no install to measure).
 - No texture conversion or mesh authoring in the forge; routed to external tools.
 - Publication to GitHub waits for the owner's word.

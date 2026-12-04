@@ -502,8 +502,11 @@ class DeployTests(Base):
             self.assertEqual(r["installed"], [dest])
             self.assertTrue(os.path.isfile(dest))
             deploy.install(proj, g, prof, scripts=True)  # reinstalling its own file is fine
+            cfg = os.path.join(g, "reframework", "data", "dep_mod.json")  # what the script saves on first run
+            os.makedirs(os.path.dirname(cfg))
+            open(cfg, "w").close()
             r = deploy.uninstall(proj)
-        self.assertEqual(r["removed"], [dest])
+        self.assertEqual(r["removed"], [dest, cfg])
         self.assertFalse(os.path.exists(dest))
         self.assertTrue(os.path.isdir(os.path.join(g, "reframework")))
 

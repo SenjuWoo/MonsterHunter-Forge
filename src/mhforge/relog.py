@@ -62,7 +62,7 @@ def analyze(log_path, script=None, tail=15):
     if crashed:
         out["crashed"] = {"time": crashed, "note": "the game crashed in this session (REFramework wrote reframework_crash.dmp). "
                           "Many REFramework 'Failed to find' errors before it mean the REFramework build is older than the game: "
-                          "install the latest nightly. To clear a mod of blame, uninstall it and start the game again"}
+                          "install the latest nightly; if it already is the latest, REFramework has not caught up with the game update yet and the wait is on its side. To clear a mod of blame, uninstall it and start the game again"}
     if want:
         ran = [s for s in scripts if want in s.lower()]
         errs = [x for x in mine if x["level"] in ("error", "critical")]

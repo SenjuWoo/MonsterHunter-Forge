@@ -102,6 +102,13 @@ def uninstall(proj):
             shutil.copy2(f["backup"], dest)
             restored.append(dest)
         else:
+            # the settings file a forge script template saves beside REFramework's data: <game>/reframework/data/<script>.json
+            head, name = os.path.split(dest)
+            if name.lower().endswith(".lua") and os.path.basename(head).lower() == "autorun":
+                cfg = os.path.join(os.path.dirname(head), "data", name[:-4] + ".json")
+                if os.path.isfile(cfg):
+                    os.remove(cfg)
+                    removed.append(cfg)
             for d in f.get("created_dirs", []):  # deepest first, as recorded
                 if os.path.isdir(d) and not os.listdir(d):
                     os.rmdir(d)
