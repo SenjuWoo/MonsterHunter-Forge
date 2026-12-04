@@ -120,4 +120,5 @@ def lint(code, name="script.lua", use_parser=True):
             except (OSError, subprocess.SubprocessError):
                 parser = None
     return {"file": name, "ok": not errors, "errors": errors, "warnings": warnings,
-            "syntax_check": parser or "block and bracket balance only (StyLua not found: install it for a real parse)"}
+            "syntax_check": parser or ("block and bracket balance (errors found before the parser was needed)" if errors and use_parser and shutil.which("stylua")
+                                       else "block and bracket balance only (StyLua not found or switched off: install it for a real parse)")}

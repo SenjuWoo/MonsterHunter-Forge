@@ -104,8 +104,8 @@ def render_template(text, variables, opts):
             line = rest
         out.append(line)
     text = "\n".join(out)
-    for k, v in variables.items():
-        text = text.replace("{{%s}}" % k, str(v))
+    for k, v in variables.items():  # values land inside Lua string literals and comments: keep them one inert line
+        text = text.replace("{{%s}}" % k, str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\r", " ").replace("\n", " "))
     left = re.search(r"\{\{[A-Z_]+\}\}", text)
     if left:
         raise CliError("template placeholder not filled: %s" % left.group(), FAIL)
@@ -244,6 +244,14 @@ def new_project(dest, name, preset_id, sets, game_id=None, version="1.0.0", git=
     prof = gamemod.profile(game_id)
     vals = resolve_options(p, sets)
     pid = slug(name)
+    if not re.search(r"[A-Za-z0-9]", name) or len(name) > 80 or "\n" in name or "\r" in name:
+        raise CliError("a project name is one line of 1 to 80 characters with at least one letter or digit", USAGE,
+                       fix="mhforge new \"My Mod\" --preset %s" % preset_id)
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+){0,3}([-+][0-9A-Za-z.]+)?", version or ""):
+        raise CliError("not a version: %s" % version, USAGE, fix="example: --version 1.0.0")
+    for k, v in vals.items():
+        if isinstance(v, str) and ("\n" in v or "\r" in v):
+            raise CliError("option %s must be one line" % k, USAGE)
     adult = bool(vals.get("adult") or p.get("adult"))
     if adult and str(vals.get("subject", "")).strip().lower() in _NOT_ADULT_SUBJECTS:
         raise CliError("adult presets are for adult characters; '%s' is not accepted as the subject" % vals["subject"], USAGE,

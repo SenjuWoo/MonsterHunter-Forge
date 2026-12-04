@@ -41,7 +41,7 @@ def build(proj, out_dir=None, strict=False):
     multi = len(proj["options"]) > 1
     out_dir = os.path.abspath(out_dir or os.path.join(proj["_dir"], "dist"))
     top = _safe_folder(proj["name"])
-    entries, report, skipped = [], [], []
+    entries, report, skipped, shipped = [], [], [], []
     tmp = tempfile.mkdtemp(prefix="mhforge-pack-")
     try:
         shot = proj.get("screenshot") or ""
@@ -73,6 +73,7 @@ def build(proj, out_dir=None, strict=False):
             with open(info, "w", encoding="utf-8", newline="") as f:
                 f.write(modinfo.render(fields))
             entries.append((folder + "/modinfo.ini", info))
+            shipped.append((o["name"], o.get("addon_for")))
             pak_name = None
             if packed:
                 pak_name = "%s%s.pak" % (proj["id"], "-" + slug(o["dir"]) if multi else "")
@@ -99,8 +100,10 @@ def build(proj, out_dir=None, strict=False):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     removed = _prune(out_dir, zip_path, _safe_folder(proj["name"]).replace(" ", "_"))
+    names = {n for n, _ in shipped}
+    orphans = ["%s is an add-on for '%s', which is empty and was left out" % (n, parent) for n, parent in shipped if parent and parent not in names]
     return {"archive": zip_path, "sha256": sha256(zip_path), "bytes": os.path.getsize(zip_path), "options": report,
-            "skipped_empty_options": skipped, "pruned": removed, "packing": packing,
+            "skipped_empty_options": skipped, **({"warnings": orphans} if orphans else {}), "pruned": removed, "packing": packing,
             "install": "Fluffy Mod Manager: copy the zip into <game>/Games/%s/Mods (or: mhforge install <project> --fluffy)" % prof["fluffy_game"]}
 
 

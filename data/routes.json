@@ -9,7 +9,7 @@
      "words": ["hook", "damage", "multiplier", "drop rate", "rate", "cooldown", "stamina", "sharpness", "affinity", "zenny", "reward", "carve", "method", "function", "intercept", "override", "return value", "one hit", "god mode", "invincible"],
      "facts": ["lua-hook-shape", "wilds-types", "reframework-layout", "reframework-log"]},
     {"id": "overlay", "priority": 1, "preset": "lua-overlay", "title": "Overlay, HUD or on-screen info",
-     "words": ["overlay", "hud", "display", "show", "hp bar", "health bar", "dps", "meter", "timer", "ui", "widget", "on screen", "monster hp", "damage numbers", "minimap"],
+     "words": ["overlay", "hud", "display", "show hp", "hp bar", "health bar", "dps", "meter", "timer", "ui", "widget", "on screen", "monster hp", "damage numbers", "minimap"],
      "facts": ["reframework-layout", "wilds-types", "lua-sandbox"]},
     {"id": "data-runtime", "preset": "lua-data-tweak", "title": "Change game values at runtime",
      "words": ["tweak", "value", "stat", "stats", "field", "parameter", "runtime", "player speed", "carry limit", "item limit", "capacity"],
@@ -24,13 +24,13 @@
      "words": ["armor", "armour", "outfit", "costume", "clothes", "layered", "helmet", "helm", "chest", "gauntlet", "greaves", "waist", "coil", "mesh", "model swap", "replace model", "port"],
      "facts": ["armor-path", "armor-variant", "character-groups", "physics-files", "suffixes", "textures-need-pak"]},
     {"id": "armor-adult", "priority": 1, "preset": "armor-revealing", "title": "Revealing, skimpy or nude armor (adult)",
-     "words": ["revealing", "skimpy", "sexy", "lewd", "nsfw", "nude", "naked", "topless", "bottomless", "bikini", "lingerie", "thong", "exposed", "scantily", "slutty", "strip", "boobs", "breasts", "tits", "ass", "butt", "pussy", "nipples", "cleavage", "micro", "jiggle", "physics", "bounce"],
+     "words": ["revealing", "skimpy", "sexy", "lewd", "nsfw", "nude", "naked", "topless", "bottomless", "bikini", "lingerie", "thong", "exposed", "scantily", "slutty", "strip", "boobs", "breasts", "tits", "ass", "butt", "pussy", "nipples", "cleavage", "micro bikini", "swimsuit", "jiggle", "physics", "bounce"],
      "facts": ["armor-path", "armor-variant", "physics-files", "fluffy-modinfo", "textures-need-pak"]},
     {"id": "body-adult", "priority": 1, "preset": "body-skin-nude", "title": "Nude body skin and anatomy textures (adult)",
      "words": ["nude body", "nude skin", "body texture", "body skin", "skin mod", "nipples", "genitals", "pussy", "vagina", "penis", "cock", "pubic hair", "pubes", "bush", "tan lines", "tattoo", "womb tattoo", "body hair", "anatomy", "areola"],
      "facts": ["textures-need-pak", "pak-mods-folder", "fluffy-modinfo", "character-groups"]},
     {"id": "body-shape", "priority": 1, "preset": "fbs-body-preset", "title": "Body shape preset (Female Body Sliders)",
-     "words": ["body slider", "body sliders", "fbs", "body shape", "bodyshape", "preset", "bigger breasts", "big boobs", "breast size", "butt size", "thicc", "thick", "curvy", "milf", "hips", "thighs", "waist size", "busty", "slim", "muscular", "proportions"],
+     "words": ["body slider", "body sliders", "slider", "sliders", "slider preset", "bust", "bigger boobs", "boobs bigger", "bigger butt", "bigger ass", "fbs", "body shape", "bodyshape", "preset", "bigger breasts", "big boobs", "breast size", "butt size", "thicc", "thick", "curvy", "milf", "hips", "thighs", "waist size", "busty", "slim", "muscular", "proportions"],
      "facts": ["fbs-presets", "reframework-layout"]},
     {"id": "npc", "priority": 1, "preset": "npc-reskin", "title": "Change an NPC's look",
      "words": ["npc", "alma", "gemma", "olivia", "handler", "smith", "clerk", "erik", "werner", "fabius", "rosso", "receptionist", "bartender", "villager"],
@@ -64,5 +64,6 @@
     "avoid": ["editing files inside the game folder or the mod manager's staging folder: build in a project, then package or install",
               "trusting a type name, path or suffix from memory: `mhforge facts`, `mhforge ref` and `mhforge index` read them from this install",
               "calling a mod done on a clean validate alone: a file the game never loads raises no error; check `mhforge log` after a run"]
-  }
+  },
+  "combine": [{"when_all": ["npc"], "when_any": ["armor-adult", "body-adult", "npc-adult"], "route": "npc-adult", "why": "a named NPC plus an adult word means the adult NPC preset"}]
 }

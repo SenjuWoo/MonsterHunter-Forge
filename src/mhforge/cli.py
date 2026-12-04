@@ -28,14 +28,18 @@ def _guard(path, a):
         gdir = game.find_game(game.profile(a.game), a.game_dir)
     except CliError:
         gdir = None
-    if gdir:
-        full, base = os.path.realpath(os.path.abspath(path)), os.path.realpath(gdir)
+    bases = [("the game folder", gdir)] if gdir else []
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        bases.append(("the mod manager's staging folder", os.path.join(appdata, "Vortex", game.profile(a.game)["vortex_id"])))
+    full = os.path.realpath(os.path.abspath(path))
+    for what, base in bases:
         try:
-            inside = os.path.commonpath([full, base]) == base
+            inside = os.path.commonpath([full, os.path.realpath(base)]) == os.path.realpath(base)
         except ValueError:
             inside = False
         if inside:
-            raise CliError("refusing to write inside the game folder: %s" % path, USAGE,
+            raise CliError("refusing to write inside %s: %s" % (what, path), USAGE,
                            fix="write to a project or work folder; `mhforge install` is the command that deploys")
     return os.path.abspath(path)
 
@@ -214,6 +218,12 @@ def cmd_set(a):
             raise CliError("cannot set '%s'" % raw, USAGE, fix="fields: %s   (version: mhforge bump)" % ", ".join(allowed))
         if k == "packing" and v not in ("auto", "loose", "pak"):
             raise CliError("packing is auto, loose or pak", USAGE, fix="mhforge set . packing=pak")
+        if allowed[k] is bool and v.lower() not in ("true", "false", "1", "0", "yes", "no", "on", "off"):
+            raise CliError("%s is true or false, got: %s" % (k, v), USAGE, fix="mhforge set . %s=true" % k)
+        if k == "name" and not v.strip():
+            raise CliError("name cannot be empty", USAGE, fix="mhforge set . name=\"My Mod\"")
+        if "\n" in v or "\r" in v:
+            raise CliError("%s must be one line" % k, USAGE)
         changed[k] = [proj.get(k), v.lower() in ("true", "1", "yes", "on") if allowed[k] is bool else v]
         proj[k] = changed[k][1]
     project.save(proj)
@@ -238,7 +248,8 @@ def cmd_lint(a):
     ok = all(r["ok"] for r in results)
     return {"ok": ok, "files": len(results), "errors": sum(len(r["errors"]) for r in results),
             "warnings": sum(len(r["warnings"]) for r in results), "results": results,
-            "tier": "static: syntax and API names. It does not run the script; a wrong type or method name shows up in mhforge log"}, OK if ok else FAIL
+            "tier": "static: syntax and API names. It does not run the script; a wrong type or method name shows up in mhforge log",
+            **({} if ok else {"fix": "correct the lines listed under results[].errors, then run mhforge lint again"})}, OK if ok else FAIL
 
 
 def cmd_validate(a):
@@ -249,6 +260,8 @@ def cmd_validate(a):
         r = validate.validate_project(project.load(a.path))
     if a.strict and r["warnings"]:
         r["ok"] = False
+    if not r["ok"]:
+        r["fix"] = "each entry under issues names the file and what is wrong with it; correct those and validate again"
     return r, OK if r["ok"] else FAIL
 
 
@@ -257,12 +270,17 @@ def cmd_package(a):
     proj = project.load(a.project)
     pre = validate.validate_project(proj)
     if not pre["ok"] and not a.force:
-        return {"ok": False, "stage": "validate", "errors": [i for i in pre["issues"] if i["level"] == "error"],
-                "fix": "fix the errors (mhforge validate) or package anyway with --force"}, FAIL
+        errs = [i for i in pre["issues"] if i["level"] == "error"]
+        empty = any("no files to ship" in i["message"] for i in errs)
+        return {"ok": False, "stage": "validate", "errors": errs,
+                "fix": ("the project has nothing in it yet: mhforge slots \"%s\" lists the files each option needs" % proj["_dir"]) if empty
+                else "fix the errors (mhforge validate) or package anyway with --force"}, FAIL
     r = package.build(proj, _guard(a.out, a) if a.out else None, a.strict)
     post = validate.validate_archive(r["archive"], game.profile(proj["game"]))
     r["archive_check"] = {"ok": post["ok"], "errors": [i for i in post["issues"] if i["level"] == "error"], "warnings": post["warnings"]}
     r["ok"] = post["ok"] or a.force
+    if not r["ok"]:
+        r["fix"] = "archive_check.errors lists what a mod manager would trip on; correct the project and package again"
     r["tier"] = "packaged and structurally checked. Not shown: that the game loads it (run it, then mhforge log)"
     return r, OK if r["ok"] else FAIL
 
@@ -294,6 +312,9 @@ def cmd_log(a):
     prof, gdir = _game(a)
     r = relog.analyze(a.file or game.reframework(gdir, prof).get("log"), a.script, a.tail)
     ok = not (a.script and (not r["script"]["ran"] or r["script"]["errors"]))
+    if not ok:
+        r["fix"] = ("the script was not loaded in the last session: check it is in reframework/autorun (mhforge install <project> --scripts) and start the game"
+                    if not r["script"]["ran"] else "script.lines shows the error lines with their file and line number")
     return {"ok": ok, **r, "tier": "runtime evidence from the last game session: loaded and error-free is shown, behaviour in play is not"}, OK if ok else FAIL
 
 
@@ -396,8 +417,12 @@ def cmd_import(a):
         note = "the source has %d option folders and all were merged into one; narrow it with --from-option <text>" % len(folders)
     else:
         note = None
-    return {"ok": bool(copied), "option": o["dir"], "copied": len(copied), "skipped": skipped, "files": copied[:50], "note": note,
-            "source_options": sorted(folders)[:30]}, OK if copied else FAIL
+    out = {"ok": bool(copied), "option": o["dir"], "copied": len(copied), "skipped": skipped, "files": copied[:50], "note": note,
+           "source_options": sorted(folders)[:30]}
+    if not copied:
+        out["fix"] = ("nothing matched: check --from-option / --filter, or use --force to overwrite files already in the project" if skipped
+                      else "the source has no natives/ or reframework/ files the forge can place: mhforge inspect \"%s\"" % a.source)
+    return out, OK if copied else FAIL
 
 
 def cmd_pak(a):
@@ -454,6 +479,12 @@ def cmd_fbs(a):
         raise CliError("fbs %s needs a preset file or project" % a.action, USAGE, fix="mhforge fbs %s <preset.json | project>" % a.action)
     if a.action == "info":
         return {"ok": True, **fbs.info(a.target)}, OK
+    try:  # the edits below rewrite the preset in place: never an installed one
+        _guard(fbs.target_file(a.target), a)
+    except CliError as e:
+        if "refusing" in e.message:
+            e.fix = "work on a copy: mhforge new \"<name>\" --preset fbs-body-preset --set base=\"<that preset>\", then mhforge fbs %s <project>" % a.action
+        raise
     if a.action == "scale":
         if not a.match or a.factor is None:
             raise CliError("fbs scale needs --match and --factor", USAGE, fix="mhforge fbs scale <preset> --match Bust --factor 1.3")
@@ -640,8 +671,9 @@ def main(argv=None):
         out.update(e.extra)
     except SystemExit as e:  # argparse --version / -h on a subcommand
         return e.code or 0
-    except (OSError, ValueError, KeyError) as e:
-        out, code = {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}, FAIL
+    except Exception as e:  # one JSON object on stdout, whatever went wrong
+        out, code = {"ok": False, "error": "%s: %s" % (type(e).__name__, e),
+                     "fix": "check the input named in the error; `mhforge capabilities <command>` shows what the command takes"}, FAIL
     out.setdefault("ok", code == OK)
     print(json.dumps(out, indent=1, ensure_ascii=False, default=lambda o: sorted(o) if isinstance(o, (set, frozenset)) else str(o)))
     return code

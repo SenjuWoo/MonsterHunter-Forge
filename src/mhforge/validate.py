@@ -4,7 +4,7 @@ import os
 import zipfile
 
 from . import formats, game as gamemod, lualint, modinfo, pak, project
-from .core import posix, walk_files
+from .core import CliError, FAIL, posix, walk_files
 
 DEV_FILES = ("mhforge.json", "changelog.md", "state.md", "plan.md", ".gitignore", "workspace_ownership.md")
 
@@ -96,8 +96,13 @@ def validate_project(proj):
 def validate_archive(path, prof):
     """A built zip as a mod manager sees it: every folder with files needs a modinfo.ini at its top."""
     issues = []
+    if not zipfile.is_zipfile(path):
+        raise CliError("not a readable zip archive: %s" % path, FAIL, fix="rebuild it: mhforge package <project>")
     with zipfile.ZipFile(path) as z:
         names = [posix(i.filename) for i in z.infolist() if not i.is_dir()]
+        for n in names:
+            if n.startswith("/") or ".." in n.split("/"):
+                issues.append(_issue("error", n, "entry path leaves the archive folder: a mod manager may refuse or misplace it"))
         roots = sorted({os.path.dirname(n) for n in names if os.path.basename(n).lower() == "modinfo.ini"}, key=len)
         if not roots:
             issues.append(_issue("error", os.path.basename(path), "no modinfo.ini: Fluffy Mod Manager will not list the mod"))

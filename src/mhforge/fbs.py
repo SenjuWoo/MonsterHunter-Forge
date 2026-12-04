@@ -20,7 +20,13 @@ def installed_presets(game_dir):
         for f in walk_files(root):
             parts = f.split("/")
             if f.lower().endswith(".json") and any(p.lower().endswith("presets") for p in parts[:-1]):
-                out.append({"folder": "/".join(parts[:-1]), "name": parts[-1][:-5], "path": os.path.join(root, *parts)})
+                full = os.path.join(root, *parts)
+                try:  # a body-shape preset is a flat object of bone vectors; face, hair and switch files are not listed
+                    doc = read_json(full)
+                except (OSError, ValueError):
+                    continue
+                if isinstance(doc, dict) and any("vec" in k for k in doc):
+                    out.append({"folder": "/".join(parts[:-1]), "name": parts[-1][:-5], "path": full})
     return out
 
 
@@ -39,12 +45,20 @@ def target_file(path):
     return found[0]
 
 
+def _load(path):
+    f = target_file(path)
+    doc = read_json(f)
+    if not isinstance(doc, dict):
+        raise CliError("not a body-shape preset (a flat JSON object of bone values): %s" % f, FAIL, fix="mhforge fbs list shows the presets on this machine")
+    return f, doc
+
+
 def _numbers(preset):
     return {k: v for k, v in preset.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
 def info(path):
-    preset = read_json(target_file(path))
+    _, preset = _load(path)
     nums = _numbers(preset)
     bones = collections.OrderedDict()
     for k, v in nums.items():
@@ -70,8 +84,7 @@ def _match(preset, pattern):
 
 def scale(path, pattern, factor, only=None):
     """Multiply every matching number; --only Scalevec (or Posvec / Eulervec) narrows it to one kind of axis."""
-    fp = target_file(path)
-    preset = read_json(fp)
+    fp, preset = _load(path)
     changed = {}
     for k in _match(preset, pattern):
         if only and only.lower() not in k.lower():
@@ -86,8 +99,7 @@ def scale(path, pattern, factor, only=None):
 
 
 def set_values(path, pairs):
-    fp = target_file(path)
-    preset = read_json(fp)
+    fp, preset = _load(path)
     changed = {}
     for raw in pairs:
         if "=" not in raw:
@@ -95,7 +107,7 @@ def set_values(path, pairs):
         k, v = raw.split("=", 1)
         if k not in preset:
             close = [c for c in preset if k.lower() in c.lower()][:6]
-            raise CliError("the preset has no key '%s'" % k, FAIL, fix="did you mean: %s" % (", ".join(close) or "see mhforge fbs info"))
+            raise CliError("the preset has no key '%s'" % k, FAIL, fix=("did you mean: " + ", ".join(close)) if close else "mhforge fbs info <preset> lists the bones; keys are <bone>Scalevec|Posvec|Eulervec X|Y|Z")
         old = preset[k]
         if isinstance(old, bool):
             new = v.lower() in ("true", "1", "yes", "on")
@@ -114,8 +126,10 @@ def set_values(path, pairs):
 
 def blend(path, other, t):
     """Move every number of the preset toward the other preset: t=0 keeps it, t=1 copies the other."""
-    fp = target_file(path)
-    a, b = read_json(fp), read_json(other)
+    fp, a = _load(path)
+    b = read_json(other)
+    if not isinstance(b, dict):
+        raise CliError("not a body-shape preset: %s" % other, FAIL)
     changed = 0
     for k, v in _numbers(a).items():
         w = b.get(k)
@@ -129,8 +143,7 @@ def blend(path, other, t):
 
 def mirror(path):
     """Copy every L_ value onto its R_ twin (X position and Y/Z rotation flip sign), for a symmetric body."""
-    fp = target_file(path)
-    preset = read_json(fp)
+    fp, preset = _load(path)
     changed = 0
     for k, v in list(_numbers(preset).items()):
         if not k.startswith("L_"):

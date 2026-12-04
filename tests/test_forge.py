@@ -1,5 +1,6 @@
 """Offline suite: no game, no network. Every game file here is synthetic bytes."""
 import contextlib
+import glob
 import io
 import json
 import os
@@ -544,6 +545,50 @@ class DeployTests(Base):
         os.makedirs(src)
         open(os.path.join(src, "a.tex.241106027"), "wb").close()
         self.assertEqual(run("pak", "pack", self.path("mod"), "--out", os.path.join(g, "pak_mods", "a.pak"), "--game-dir", g)[0], USAGE)
+        # an installed body preset is edited through a copy, never in place
+        installed = os.path.join(g, "reframework", "data", "FBSPresets", "Body", "x.json")
+        os.makedirs(os.path.dirname(installed))
+        with open(installed, "w") as f:
+            f.write('{"L_Bust_HJ_00ScalevecX": 0.4}')
+        code, out = run("fbs", "scale", installed, "--match", "Bust", "--factor", "2", "--game-dir", g)
+        self.assertEqual(code, USAGE)
+        self.assertIn("fbs-body-preset", out["fix"])
+        with open(installed) as f:
+            self.assertEqual(f.read(), '{"L_Bust_HJ_00ScalevecX": 0.4}')
+        self.assertEqual(run("fbs", "info", installed, "--game-dir", g)[0], OK)
+        # the mod manager's staging folder is an input too
+        staging = os.path.join(os.environ["APPDATA"], "Vortex", "monsterhunterwilds", "x")
+        self.assertEqual(run("new", "X", "--preset", "lua-script", "--dir", staging, "--no-git")[0], USAGE)
+        self.assertFalse(os.path.exists(staging))
+
+    def test_broken_input_still_answers_with_one_json_object(self):
+        bad = self.path("bad.zip")
+        with open(bad, "wb") as f:
+            f.write(b"not a zip")
+        code, out = run("validate", bad)
+        self.assertEqual((code, out["ok"]), (FAIL, False))
+        self.assertIn("fix", out)
+        arr = self.path("arr.json")
+        with open(arr, "w") as f:
+            f.write("[1, 2]")
+        code, out = run("fbs", "info", arr)
+        self.assertEqual(code, FAIL)
+        self.assertIn("fix", out)
+        for args in (("new", "!!!", "--preset", "lua-script", "--dir", self.path("n1"), "--no-git"),
+                     ("new", "N", "--preset", "lua-script", "--dir", self.path("n2"), "--no-git", "--version", "1.x"),
+                     ("new", "N", "--preset", "lua-hook", "--dir", self.path("n3"), "--no-git", "--set", "type=a\nb")):
+            self.assertEqual(run(*args)[0], USAGE, args)
+        code, out = run("new", "Q", "--preset", "lua-hook", "--dir", self.path("q"), "--no-git", "--set", 'type=app.X"; os.exit() --')
+        self.assertEqual(code, OK)
+        self.assertEqual(run("lint", self.path("q"))[0], OK)  # the quote is escaped inside the string literal
+        with open(glob.glob(self.path("q", "options", "*", "reframework", "autorun", "*.lua"))[0], encoding="utf-8") as f:
+            self.assertIn('app.X\\"; os.exit() --', f.read())
+
+    def test_routes_combine_a_named_npc_with_an_adult_word(self):
+        for text, want in (("swimsuit for Olivia", "npc-nude"), ("lingerie outfit for Gemma", "npc-nude"),
+                           ("make my hunter's boobs bigger with a slider preset", "fbs-body-preset"),
+                           ("show me how to retexture armor", "texture-replace"), ("topless hope armor", "armor-revealing")):
+            self.assertEqual(routes.plan(text)["preset"]["id"], want, text)
 
 
 class CliTests(Base):

@@ -41,8 +41,8 @@ One limit: adult presets refuse a subject who is a child character (Nata). Nothi
 `mhforge facts <words>` is the source for file formats, paths, suffixes and loader behaviour. Each fact has a
 tier: `measured` (read from real files by the maintainer), `observed` (counted across installed mods),
 `source` (stated by a linked primary source), `unverified`. Do not present `observed` or `unverified` as
-certain; test first. When the installed game disagrees with a fact, the game is right: `mhforge index` reports
-suffix drift, and a `lessons/` entry tells the maintainer.
+certain; test first. When the installed game disagrees with a fact, the game is right: `mhforge doctor` reports
+suffix drift (after `mhforge index`), and a `lessons/` entry tells the maintainer.
 
 ## Hard edges
 
@@ -54,6 +54,7 @@ suffix drift, and a `lessons/` entry tells the maintainer.
   with the tool named in `mhforge tools`.
 - Lint warns, it does not prove a script runs. The log does.
 - Rise and World profiles are `unverified`.
+- `<command> --help` prints plain text; `mhforge capabilities <command>` is the JSON form.
 
 ## Maintaining the forge
 

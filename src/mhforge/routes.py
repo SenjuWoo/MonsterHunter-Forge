@@ -36,6 +36,13 @@ def plan(request, game_id=None):
         if score:
             ranked.append((score, r, hits))
     ranked.sort(key=lambda x: (-x[0], -x[1].get("priority", 0)))
+    matched = {r["id"]: (r, h) for _, r, h in ranked}
+    for rule in routes.get("combine", []):  # two routes that together mean a third
+        if all(i in matched for i in rule["when_all"]) and any(i in matched for i in rule["when_any"]):
+            target = next(r for r in routes["routes"] if r["id"] == rule["route"])
+            hits = sorted({w for i in rule["when_all"] + rule["when_any"] if i in matched for w in matched[i][1]})
+            ranked = [(10 ** 6, target, hits)] + [x for x in ranked if x[1]["id"] != target["id"]]
+            break
     if not ranked:
         best, hits = next(r for r in routes["routes"] if r["id"] == "free"), []
         confidence = "none: no keyword matched, so this is the free-form route. Name the thing to change (armor, texture, script, NPC, monster, body shape ...) for a sharper plan"

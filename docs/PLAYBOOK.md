@@ -26,8 +26,8 @@ time. An option with `addon_for` shows as an add-on of another. `bundle` groups 
 - REFramework (`dinput8.dll`) is required for everything: it runs Lua, loads mod paks and loose files.
 - Lua: `reframework/autorun/*.lua`. Data it reads and writes: `reframework/data/`.
 - Game files: under `natives/STM/...`, each with a version suffix (`.mesh.241111606`, `.tex.241106027`,
-  `.mdf2.45` ...). A stale suffix is never loaded. The forge appends the current one; `mhforge index` reports
-  drift after a game update.
+  `.mdf2.45` ...). A stale suffix is never loaded. The forge appends the current one; `mhforge doctor` reports
+  drift after a game update (run `mhforge index` first).
 - Textures ship inside a mod pak. `packing=auto` (the default) does that; meshes, materials, physics and data
   stay loose. `mhforge set <project> packing=pak` puts everything in one pak per option.
 - Mod managers install each folder that holds a `modinfo.ini`.
@@ -37,12 +37,12 @@ time. An option with `addon_for` shows as an add-on of another. `bundle` groups 
 Presets: `lua-script`, `lua-hook`, `lua-overlay`, `lua-data-tweak`.
 
 1. Find the type, method or field in the REFramework menu: DeveloperTools > ObjectExplorer.
-2. `mhforge new "Fast Carve" --preset lua-hook --set type=<Type> --set method=<method> --set mode=replace`
+2. `mhforge new "Fast Carve" --preset lua-hook --set type=<Type> --set method=<method> --set mode=replace-return`
 3. Edit the generated file in `options/main/reframework/autorun/`. The template already has the settings panel,
    config load and save, and `pcall` around per-frame code.
 4. `mhforge lint <project>`: syntax errors fail, unknown API names warn.
 5. `mhforge install <project> --scripts`, then start the game or use ScriptRunner > Reset Scripts.
-6. `mhforge log --script <id>`: `loaded: true` means REFramework ran it; errors are listed with their lines.
+6. `mhforge log --script <id>`: `script.ran: true` means REFramework ran it; `script.verdict` and `script.lines` carry any errors.
 
 Hook shape: `sdk.hook(method, pre, post)`. `pre(args)` returns `sdk.PreHookResult.CALL_ORIGINAL` or
 `SKIP_ORIGINAL`; `post(retval)` returns the value to use. Convert arguments with `sdk.to_managed_object`,
@@ -101,7 +101,7 @@ adult subjects only.
 
 ## Body shape
 
-Preset: `fbs-body-preset`, for the Female Body Sliders mod (must be installed; `mhforge doctor` says).
+Preset: `fbs-body-preset`, for the Female Body Sliders mod (must be installed; `mhforge scan` lists it).
 
 ```
 mhforge fbs list
