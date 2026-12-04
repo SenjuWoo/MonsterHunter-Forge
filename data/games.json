@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "default": "wilds",
+  "games": [
+    {
+      "id": "wilds",
+      "aliases": ["mhwilds", "mhws", "monsterhunterwilds"],
+      "title": "Monster Hunter Wilds",
+      "support": "measured",
+      "support_note": "Every fact marked measured was read from a real install (Steam build 26623353, REFramework log TDB 81) on 2026-12-04.",
+      "engine": "RE Engine",
+      "steam_appid": "2246340",
+      "steam_folder": "MonsterHunterWilds",
+      "exe": "MonsterHunterWilds.exe",
+      "fluffy_game": "MonsterHunterWilds",
+      "vortex_id": "monsterhunterwilds",
+      "reframework_game_name": "mhwilds",
+      "reframework_log": "re2_framework_log.txt",
+      "natives_root": "natives/STM",
+      "loaders": ["reframework"],
+      "pak": true,
+      "suffix": {
+        "mesh": 241111606, "tex": 241106027, "mdf2": 45, "user": 3, "pfb": 18, "chain2": 14, "clsp": 3,
+        "msg": 23, "jcns": 29
+      },
+      "suffix_note": "Counted over 120 installed mod archives; a suffix moves with game updates, so `mhforge doctor` and `mhforge index` report what the local mods use now.",
+      "character_groups": {
+        "ch02": "hunter body: per-armor skeleton, hair and physics parameters (user, chain2)",
+        "ch03": "hunter armor models (mesh, mdf2, chain2, clsp)",
+        "ch04": "NPC models"
+      },
+      "armor_parts": {"1": "arm", "2": "body", "3": "helm", "4": "leg", "5": "waist"},
+      "armor_variants": {"male": "000", "female": "001"},
+      "armor_file": "natives/STM/Art/Model/Character/ch03/{id}/{variant}/{part}/ch03_{id}_{variant}{part}.{kind}.{suffix}"
+    },
+    {
+      "id": "rise",
+      "aliases": ["mhrise", "mhr", "sunbreak"],
+      "title": "Monster Hunter Rise",
+      "support": "unverified",
+      "support_note": "Same engine and loaders as Wilds (REFramework, natives, pak). Nothing here was measured on an install: run `mhforge doctor --game rise` and `mhforge index` to read the truth from yours.",
+      "engine": "RE Engine",
+      "steam_appid": "1446780",
+      "steam_folder": "MonsterHunterRise",
+      "exe": "MonsterHunterRise.exe",
+      "fluffy_game": "MHRISE",
+      "vortex_id": "monsterhunterrise",
+      "reframework_game_name": "mhrise",
+      "reframework_log": "re2_framework_log.txt",
+      "natives_root": "natives/STM",
+      "loaders": ["reframework"],
+      "pak": true,
+      "suffix": {},
+      "character_groups": {},
+      "armor_parts": {},
+      "armor_variants": {},
+      "armor_file": null
+    },
+    {
+      "id": "world",
+      "aliases": ["mhw", "mhworld", "iceborne"],
+      "title": "Monster Hunter: World",
+      "support": "unverified",
+      "support_note": "MT Framework, not RE Engine: mods are loose files under nativePC and plugins for Stracker's Loader. The forge routes, scaffolds folders and packages for it; the pak, REFramework and suffix checks do not apply.",
+      "engine": "MT Framework",
+      "steam_appid": "582010",
+      "steam_folder": "Monster Hunter World",
+      "exe": "MonsterHunterWorld.exe",
+      "fluffy_game": "MHWORLD",
+      "vortex_id": "monsterhunterworld",
+      "reframework_game_name": null,
+      "reframework_log": null,
+      "natives_root": "nativePC",
+      "loaders": ["strackers-loader"],
+      "pak": false,
+      "suffix": {},
+      "character_groups": {},
+      "armor_parts": {},
+      "armor_variants": {},
+      "armor_file": null
+    }
+  ]
+}

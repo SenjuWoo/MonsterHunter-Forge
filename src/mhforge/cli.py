@@ -1,0 +1,642 @@
+"""Command line entry. Every command prints one JSON object on stdout and exits 0 ok / 1 failed / 2 usage /
+3 environment (game, REFramework or a tool is missing). stderr stays empty unless Python itself breaks."""
+import argparse
+import json
+import os
+import shutil
+import sys
+
+from . import __version__
+from .core import CliError, ENV, FAIL, OK, ROOT, USAGE, data, posix
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise CliError(message, USAGE, fix="see the command's options: mhforge capabilities %s" % (self.prog.split(" ", 1)[1] if " " in self.prog else ""))
+
+
+def _game(a, need=True):
+    from . import game
+    prof = game.profile(a.game)
+    return prof, (game.require_game(prof, a.game_dir) if need else game.find_game(prof, a.game_dir))
+
+
+def _guard(path, a):
+    """Outputs never land inside a game folder; only install / uninstall write there, through deploy.py."""
+    from . import game
+    try:
+        gdir = game.find_game(game.profile(a.game), a.game_dir)
+    except CliError:
+        gdir = None
+    if gdir:
+        full, base = os.path.realpath(os.path.abspath(path)), os.path.realpath(gdir)
+        try:
+            inside = os.path.commonpath([full, base]) == base
+        except ValueError:
+            inside = False
+        if inside:
+            raise CliError("refusing to write inside the game folder: %s" % path, USAGE,
+                           fix="write to a project or work folder; `mhforge install` is the command that deploys")
+    return os.path.abspath(path)
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_doctor(a):
+    from . import game, scan
+    groups, code = {}, OK
+    forge = {"version": __version__, "root": ROOT, "python": sys.version.split()[0], "problems": []}
+    for name in ("games", "facts", "routes", "presets", "tools", "lua-api"):
+        try:
+            data(name)
+        except CliError as e:
+            forge["problems"].append(e.message)
+    for p in (data("presets")["presets"] if not forge["problems"] else []):
+        if p.get("template") and not os.path.isfile(os.path.join(ROOT, "templates", *p["template"].split("/"))):
+            forge["problems"].append("template missing: templates/%s" % p["template"])
+    forge["ok"] = not forge["problems"]
+    groups["forge"] = forge
+    if not forge["ok"]:
+        return {"ok": False, "groups": groups, "fix": "restore the checkout: git -C \"%s\" checkout -- data templates" % ROOT}, FAIL
+    prof = game.profile(a.game)
+    gdir = game.find_game(prof, a.game_dir)
+    g = {"profile": prof["id"], "title": prof["title"], "support": prof["support"], "ok": bool(gdir), "dir": gdir}
+    if not gdir:
+        g["fix"] = "install %s from Steam, or pass --game-dir \"<folder with %s>\" / set %s" % (prof["title"], prof["exe"], game.ENV_GAME)
+        code = ENV
+    else:
+        g["steam_build"] = game.steam_build(gdir, prof)
+        g["running"] = game.running(prof)
+    groups["game"] = g
+    if gdir and "reframework" in prof["loaders"]:
+        rf = game.reframework(gdir, prof)
+        rf["ok"] = rf["installed"]
+        if not rf["installed"]:
+            rf["fix"] = "put REFramework's dinput8.dll in the game folder (mhforge tools shows the download page); scripts and mod paks need it"
+            code = ENV
+        elif not rf["ran"]:
+            rf["note"] = "installed, but no log yet: start the game once so the forge can read the build and TDB version"
+        if rf.get("log"):
+            from . import relog
+            r = relog.analyze(rf["log"])
+            rf["last_session"] = {"scripts_run": len(r["scripts_run"]), "mod_paks_loaded": len(r["mod_paks_loaded"]),
+                                  "errors": r["errors"], "top_errors": r["error_groups"][:3]}
+        groups["reframework"] = rf
+        groups["mod_managers"] = game.managers(gdir, prof) or {"note": "none found: mods can still be installed by hand"}
+        slots = game.pak_slots(gdir)
+        groups["paks"] = {"game_pak_families": slots["families"], "mod_paks": len(slots["pak_mods"])}
+        try:
+            idx = scan.load_index(prof)
+            drift = {}
+            for key, n in idx["suffixes"].items():
+                kind, ver = key.rsplit(".", 1)
+                best = max((k for k in idx["suffixes"] if k.startswith(kind + ".")), key=lambda k: idx["suffixes"][k])
+                if key == best and prof["suffix"].get(kind) not in (None, int(ver)):
+                    drift[kind] = {"forge_profile": prof["suffix"][kind], "local_mods_use": int(ver), "files": n}
+            groups["suffixes"] = {"ok": not drift, "index_built": idx["built"], "drift": drift}
+            if drift:
+                groups["suffixes"]["fix"] = "local mods mostly use a different suffix than the forge profile: the game was updated. Edit data/games.json (suffix) to match, or update the forge"
+        except CliError:
+            groups["suffixes"] = {"note": "no path index yet: run `mhforge index` to compare local mods' suffixes with the forge profile"}
+    groups["tools"] = _tools(prof, gdir)["summary"]
+    ok = code == OK
+    return {"ok": ok, "exit": code, "groups": groups, "next": "mhforge plan \"<what you want to make>\""}, code
+
+
+def _tools(prof, gdir):
+    rows, missing = [], []
+    appdata = os.environ.get("APPDATA", "")
+    blender_roots = []
+    broot = os.path.join(appdata, "Blender Foundation", "Blender")
+    if appdata and os.path.isdir(broot):
+        for ver in os.listdir(broot):
+            blender_roots += [os.path.join(broot, ver, "scripts", "addons"), os.path.join(broot, ver, "extensions", "user_default"),
+                              os.path.join(broot, ver, "extensions", "blender_org")]
+    for t in data("tools")["tools"]:
+        d, found = t.get("detect", {}), None
+        if d.get("command"):
+            found = shutil.which(d["command"])
+        if not found and d.get("game_file") and gdir:
+            p = os.path.join(gdir, *d["game_file"].split("/"))
+            found = p if os.path.exists(p) else None
+        if not found and d.get("env"):
+            found = os.environ.get(d["env"]) if os.environ.get(d["env"]) and os.path.exists(os.environ[d["env"]]) else None
+        if not found and d.get("blender_addon"):
+            want = d["blender_addon"].lower().replace("-", "").replace("_", "")
+            for r in blender_roots:
+                for n in (os.listdir(r) if os.path.isdir(r) else []):
+                    if want in n.lower().replace("-", "").replace("_", ""):
+                        found = os.path.join(r, n)
+        rows.append({"id": t["id"], "name": t["name"], "for": t["for"], "found": found, "url": t["url"], "license": t["license"],
+                     "version_seen_online": t["version"], "needed_for": t.get("required_for", [])})
+        if not found and d:
+            missing.append(t["id"])
+    return {"tools": rows, "summary": {"found": [r["id"] for r in rows if r["found"]], "not_found": missing,
+                                       "note": "a tool is only needed for the routes that name it: mhforge tools"}}
+
+
+def cmd_tools(a):
+    prof, gdir = _game(a, need=False)
+    t = _tools(prof, gdir)
+    return {"ok": True, "note": data("tools")["note"], **t}, OK
+
+
+def cmd_plan(a):
+    from . import routes
+    return {"ok": True, **routes.plan(" ".join(a.request), a.game)}, OK
+
+
+def cmd_facts(a):
+    from . import game, routes
+    return {"ok": True, **routes.facts(" ".join(a.query) or None, game.profile(a.game)["id"] if a.game else None)}, OK
+
+
+def cmd_presets(a):
+    from . import project
+    if a.id:
+        p = project.preset(a.id)
+        return {"ok": True, "preset": {k: p[k] for k in ("id", "title", "summary", "category", "adult")},
+                "options": project.option_specs(p), "steps": p.get("steps", []), "avoid": p.get("avoid", []), "tools": p.get("tools", []),
+                "example": "mhforge new \"My Mod\" --preset %s%s" % (p["id"], "".join(" --set %s=..." % o["id"] for o in p.get("options", [])[:2]))}, OK
+    rows = [{"id": p["id"], "title": p["title"], "adult": p.get("adult", False), "category": p.get("category"), "summary": p["summary"]}
+            for p in project.presets() if not a.adult or p.get("adult")]
+    return {"ok": True, "count": len(rows), "presets": rows, "next": "mhforge presets <id>   then   mhforge new \"<name>\" --preset <id> --set key=value"}, OK
+
+
+def cmd_new(a):
+    from . import project
+    dest = _guard(a.dir or os.path.join(os.getcwd(), "".join(c for c in a.name if c not in '<>:"/\\|?*').strip() or "mod"), a)
+    proj = project.new_project(dest, a.name, a.preset, a.set, a.game, a.version, git=not a.no_git)
+    st = project.slot_status(proj)
+    return {"ok": True, "project": dest, "id": proj["id"], "preset": proj["preset"], "game": proj["game"], "adult": proj["adult"],
+            "git": proj["_git"], "options": [{"name": s["option"], "dir": s["dir"], "files_expected": len(s["missing"]) + len(s["filled"]),
+                                               "files_present": len(s["other_files"]) + len(s["filled"])} for s in st],
+            "next": ["mhforge slots \"%s\"" % dest, "mhforge validate \"%s\"" % dest, "mhforge package \"%s\"" % dest]}, OK
+
+
+def cmd_slots(a):
+    from . import project
+    proj = project.load(a.project)
+    st = project.slot_status(proj)
+    missing = sum(len(s["missing"]) for s in st)
+    return {"ok": True, "project": proj["_dir"], "missing": missing, "options": st,
+            "how": "export each missing file to <project>/options/<dir>/<path>; file types and tools: mhforge tools"}, OK
+
+
+def cmd_option(a):
+    from . import project
+    proj = project.load(a.project)
+    o = project.add_option(proj, a.name, a.addon_for, a.description or "")
+    return {"ok": True, "added": o, "folder": project.option_dir(proj, o)}, OK
+
+
+def cmd_slot(a):
+    from . import project
+    proj = project.load(a.project)
+    s = project.add_slot(proj, a.option, a.path, a.note or "")
+    return {"ok": True, "added": s, "put_file_at": os.path.join(project.option_dir(proj, project.find_option(proj, a.option)), *s["path"].split("/"))}, OK
+
+
+def cmd_set(a):
+    from . import project
+    proj = project.load(a.project)
+    allowed = {"name": str, "author": str, "description": str, "category": str, "packing": str, "bundle": str, "homepage": str,
+               "screenshot": str, "adult": bool}
+    changed = {}
+    for raw in a.pairs:
+        k, _, v = raw.partition("=")
+        if k not in allowed or "=" not in raw:
+            raise CliError("cannot set '%s'" % raw, USAGE, fix="fields: %s   (version: mhforge bump)" % ", ".join(allowed))
+        if k == "packing" and v not in ("auto", "loose", "pak"):
+            raise CliError("packing is auto, loose or pak", USAGE, fix="mhforge set . packing=pak")
+        changed[k] = [proj.get(k), v.lower() in ("true", "1", "yes", "on") if allowed[k] is bool else v]
+        proj[k] = changed[k][1]
+    project.save(proj)
+    return {"ok": True, "changed": changed}, OK
+
+
+def cmd_lint(a):
+    from . import lualint, project
+    files = []
+    if os.path.isfile(a.path) and a.path.lower().endswith(".lua"):
+        files = [a.path]
+    else:
+        root = project.load(a.path)["_dir"] if os.path.isfile(os.path.join(a.path, project.FILE)) else a.path
+        for d, _, names in os.walk(root):
+            files += [os.path.join(d, n) for n in sorted(names) if n.lower().endswith(".lua")]
+    if not files:
+        raise CliError("no .lua file under %s" % a.path, USAGE, fix="mhforge lint <script.lua | project folder>")
+    results = []
+    for f in files:
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            results.append(lualint.lint(fh.read(), f, use_parser=not a.no_parser))
+    ok = all(r["ok"] for r in results)
+    return {"ok": ok, "files": len(results), "errors": sum(len(r["errors"]) for r in results),
+            "warnings": sum(len(r["warnings"]) for r in results), "results": results,
+            "tier": "static: syntax and API names. It does not run the script; a wrong type or method name shows up in mhforge log"}, OK if ok else FAIL
+
+
+def cmd_validate(a):
+    from . import game, project, validate
+    if os.path.isfile(a.path) and a.path.lower().endswith(".zip"):
+        r = validate.validate_archive(a.path, game.profile(a.game))
+    else:
+        r = validate.validate_project(project.load(a.path))
+    if a.strict and r["warnings"]:
+        r["ok"] = False
+    return r, OK if r["ok"] else FAIL
+
+
+def cmd_package(a):
+    from . import game, package, project, validate
+    proj = project.load(a.project)
+    pre = validate.validate_project(proj)
+    if not pre["ok"] and not a.force:
+        return {"ok": False, "stage": "validate", "errors": [i for i in pre["issues"] if i["level"] == "error"],
+                "fix": "fix the errors (mhforge validate) or package anyway with --force"}, FAIL
+    r = package.build(proj, _guard(a.out, a) if a.out else None, a.strict)
+    post = validate.validate_archive(r["archive"], game.profile(proj["game"]))
+    r["archive_check"] = {"ok": post["ok"], "errors": [i for i in post["issues"] if i["level"] == "error"], "warnings": post["warnings"]}
+    r["ok"] = post["ok"] or a.force
+    r["tier"] = "packaged and structurally checked. Not shown: that the game loads it (run it, then mhforge log)"
+    return r, OK if r["ok"] else FAIL
+
+
+def cmd_bump(a):
+    from . import project
+    return {"ok": True, **project.bump(project.load(a.project), a.part, a.to), "next": "fill in CHANGELOG.md, then mhforge package"}, OK
+
+
+def cmd_install(a):
+    from . import deploy, project
+    proj = project.load(a.project)
+    prof, gdir = _game(a)
+    archive = None
+    if a.fluffy:
+        dist = os.path.join(proj["_dir"], "dist")
+        zips = sorted((os.path.join(dist, f) for f in os.listdir(dist) if f.endswith("-%s.zip" % proj["version"])), key=os.path.getmtime) if os.path.isdir(dist) else []
+        archive = zips[-1] if zips else None
+    return {"ok": True, **deploy.install(proj, gdir, prof, a.scripts, a.fluffy, a.option, archive, a.force)}, OK
+
+
+def cmd_uninstall(a):
+    from . import deploy, project
+    return {"ok": True, **deploy.uninstall(project.load(a.project))}, OK
+
+
+def cmd_log(a):
+    from . import game, relog
+    prof, gdir = _game(a)
+    r = relog.analyze(a.file or game.reframework(gdir, prof).get("log"), a.script, a.tail)
+    ok = not (a.script and (not r["script"]["ran"] or r["script"]["errors"]))
+    return {"ok": ok, **r, "tier": "runtime evidence from the last game session: loaded and error-free is shown, behaviour in play is not"}, OK if ok else FAIL
+
+
+def cmd_scan(a):
+    from . import scan
+    prof, gdir = _game(a)
+    return {"ok": True, **scan.installed(gdir, prof)}, OK
+
+
+def cmd_inspect(a):
+    from . import game, scan
+    prof = game.profile(a.game)
+    if not os.path.exists(a.path):
+        raise CliError("not found: %s" % a.path, USAGE, fix="mhforge inspect <mod.zip | folder | file.pak | file.tex | file.mdf2>")
+    if a.names and os.path.isfile(a.path) and not a.path.lower().endswith(".zip"):
+        return {"ok": True, "kind": "pak", **scan.inspect_pak(a.path, _names(a.names))}, OK
+    return {"ok": True, **scan.inspect(a.path, prof)}, OK
+
+
+def _names(source):
+    """Candidate paths for naming pak entries: a list file (one path per line), a folder or a zip."""
+    from . import scan
+    if os.path.isfile(source) and not source.lower().endswith(".zip"):
+        with open(source, encoding="utf-8", errors="replace") as f:
+            return [ln.strip() for ln in f if ln.strip()]
+    if not os.path.exists(source):
+        raise CliError("--names not found: %s" % source, USAGE, fix="a path list file, a mod folder or a mod zip")
+    t = scan.Tree(source)
+    names = list(t.names())
+    # mdf2 files name the textures they use: add those, with the game's tex suffix, as candidates too.
+    from . import formats, game
+    prof = game.profile(None)
+    for n in t.names():
+        if ".mdf2." in n.lower() and t.size(n) < 8_000_000:
+            for ref in formats.resource_refs(t.read(n)):
+                if ref.lower().endswith(".tex") and "tex" in prof["suffix"]:
+                    names.append("%s/%s.%d" % (prof["natives_root"], ref, prof["suffix"]["tex"]))
+    t.close()
+    return names
+
+
+def cmd_index(a):
+    from . import scan
+    prof, gdir = _game(a)
+    idx = scan.build_index(gdir, prof, a.add or [])
+    return {"ok": True, "archives": len(idx["mods"]), "paths": len(idx["paths"]), "suffixes": idx["suffixes"],
+            "unreadable": idx["unreadable"], "next": "mhforge ref <words>   |   mhforge ids armor   |   mhforge conflicts"}, OK
+
+
+def cmd_ref(a):
+    from . import game, scan
+    return {"ok": True, **scan.ref(game.profile(a.game), a.words, a.limit)}, OK
+
+
+def cmd_conflicts(a):
+    from . import game, scan
+    return {"ok": True, **scan.conflicts(game.profile(a.game), a.limit)}, OK
+
+
+def cmd_ids(a):
+    from . import game, scan
+    return {"ok": True, **scan.ids(game.profile(a.game), a.table)}, OK
+
+
+def cmd_import(a):
+    import re
+    from . import project, scan
+    proj = project.load(a.project)
+    _guard(proj["_dir"], a)
+    o = project.find_option(proj, a.option) if a.option else proj["options"][0]
+    try:
+        rx = re.compile(a.filter, re.I) if a.filter else None
+    except re.error as e:
+        raise CliError("--filter is not a valid regular expression: %s" % e, USAGE)
+    if not os.path.exists(a.source):
+        raise CliError("not found: %s" % a.source, USAGE, fix="mhforge import <project> <mod.zip | folder>")
+    tree = scan.Tree(a.source)
+    copied, skipped, folders = [], 0, set()
+    dest_root = project.option_dir(proj, o)
+    try:
+        for n in tree.names():
+            folder, rel = scan._cut(n)
+            if rel is None:
+                continue
+            folders.add(folder)
+            if (a.from_option and a.from_option.lower() not in folder.lower()) or (rx and not rx.search(rel)):
+                skipped += 1
+                continue
+            dest = os.path.join(dest_root, *rel.split("/"))
+            if os.path.exists(dest) and not a.force:
+                skipped += 1
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "wb") as f:
+                f.write(tree.read(n))
+            copied.append(rel)
+    finally:
+        tree.close()
+    if len(folders) > 1 and not a.from_option:
+        note = "the source has %d option folders and all were merged into one; narrow it with --from-option <text>" % len(folders)
+    else:
+        note = None
+    return {"ok": bool(copied), "option": o["dir"], "copied": len(copied), "skipped": skipped, "files": copied[:50], "note": note,
+            "source_options": sorted(folders)[:30]}, OK if copied else FAIL
+
+
+def cmd_pak(a):
+    from . import pak, scan
+    if a.action == "hash":
+        lo, up = pak.path_hash(pak.natives_relative(a.target) or a.target)
+        return {"ok": True, "path": pak.natives_relative(a.target) or posix(a.target), "lower": "%08x" % lo, "upper": "%08x" % up}, OK
+    if a.action == "list":
+        return {"ok": True, **scan.inspect_pak(a.target, _names(a.names) if a.names else None)}, OK
+    if a.action == "pack":
+        if not a.out:
+            raise CliError("pak pack needs --out <file.pak>", USAGE, fix="mhforge pak pack <folder with natives/> --out my_mod.pak")
+        files = pak.collect_natives(a.target)
+        if not files:
+            raise CliError("no natives/ folder with files in %s" % a.target, USAGE, fix="the folder must contain natives/STM/...")
+        out = _guard(a.out, a)
+        written = pak.write_pak(out, files)
+        return {"ok": True, "pak": out, "files": len(written), "bytes": os.path.getsize(out), "format": "KPKA 4.0, stored, sorted by path",
+                "entries": written[:40]}, OK
+    if a.action == "unpack":
+        if not a.out:
+            raise CliError("pak unpack needs --out <folder>", USAGE, fix="mhforge pak unpack mod.pak --out extracted --names <mod folder or list>")
+        out = _guard(a.out, a)
+        toc = pak.read_toc(a.target)
+        if toc["encrypted"]:
+            raise CliError("this pak has an encrypted entry table (a game pak)", FAIL,
+                           fix="unpack game paks with ree-pak-gui and a path list: mhforge tools")
+        from . import formats
+        known = pak.name_map(_names(a.names)) if a.names else {}
+        named = 0
+        with open(a.target, "rb") as f:
+            for e in toc["entries"]:
+                blob = pak.read_entry(f, e)
+                rel = known.get(e["lower"])
+                named += bool(rel)
+                rel = rel or "_unnamed/%08x%08x.%s" % (e["upper"], e["lower"], formats.sniff(blob[:16]) or "bin")
+                dest = os.path.join(out, *rel.split("/"))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with open(dest, "wb") as w:
+                    w.write(blob)
+        return {"ok": True, "out": out, "files": toc["files"], "named": named, "unnamed": toc["files"] - named,
+                "note": None if named == toc["files"] else "unnamed entries are in _unnamed/: pass --names <list or mod folder> to restore paths"}, OK
+    raise CliError("unknown pak action", USAGE)
+
+
+def cmd_fbs(a):
+    from . import fbs
+    if a.action == "list":
+        prof, gdir = _game(a)
+        rows = fbs.installed_presets(gdir)
+        return {"ok": True, "count": len(rows), "presets": rows,
+                "next": "mhforge new \"<name>\" --preset fbs-body-preset --set base=\"<path>\""}, OK
+    if not a.target:
+        raise CliError("fbs %s needs a preset file or project" % a.action, USAGE, fix="mhforge fbs %s <preset.json | project>" % a.action)
+    if a.action == "info":
+        return {"ok": True, **fbs.info(a.target)}, OK
+    if a.action == "scale":
+        if not a.match or a.factor is None:
+            raise CliError("fbs scale needs --match and --factor", USAGE, fix="mhforge fbs scale <preset> --match Bust --factor 1.3")
+        return {"ok": True, **fbs.scale(a.target, a.match, a.factor, a.only)}, OK
+    if a.action == "set":
+        return {"ok": True, **fbs.set_values(a.target, a.values)}, OK
+    if a.action == "blend":
+        if not a.other:
+            raise CliError("fbs blend needs --with <other preset.json>", USAGE, fix="mhforge fbs blend <preset> --with other.json --t 0.5")
+        return {"ok": True, **fbs.blend(a.target, a.other, a.t)}, OK
+    if a.action == "mirror":
+        return {"ok": True, **fbs.mirror(a.target)}, OK
+    raise CliError("unknown fbs action", USAGE)
+
+
+def cmd_verify(a):
+    from . import verify
+    r = verify.run(quick=a.quick)
+    return r, OK if r["ok"] else FAIL
+
+
+def cmd_capabilities(a):
+    parser, subs = build_parser()
+    if a.command:
+        if a.command not in subs:
+            raise CliError("unknown command: %s" % a.command, USAGE, fix="commands: " + ", ".join(sorted(subs)))
+        sp = subs[a.command]
+        return {"ok": True, "command": a.command, "help": sp.description, "usage": " ".join(sp.format_usage().split()[1:]),
+                "options": [{"flags": ", ".join(x.option_strings) or x.dest, "help": x.help, "choices": list(x.choices) if x.choices else None,
+                             "default": None if x.default in (None, False, argparse.SUPPRESS) else x.default}
+                            for x in sp._actions if x.dest != "help"], "example": EXAMPLES.get(a.command)}, OK
+    return {"ok": True, "version": __version__, "commands": [{"command": n, "help": sp.description, "example": EXAMPLES.get(n)}
+                                                             for n, sp in subs.items()],
+            "global_options": "--game <wilds|rise|world>  --game-dir <folder>  (every command)",
+            "exit_codes": {"0": "ok", "1": "failed", "2": "usage", "3": "environment: game, REFramework or a tool missing"}}, OK
+
+
+EXAMPLES = {
+    "doctor": "mhforge doctor", "plan": "mhforge plan \"revealing version of the Bale armor with jiggle physics\"",
+    "capabilities": "mhforge capabilities package", "facts": "mhforge facts pak", "tools": "mhforge tools",
+    "presets": "mhforge presets armor-replace", "new": "mhforge new \"Quick Carve\" --preset lua-hook --set type=app.GUIManager --set method=lateUpdateApp",
+    "slots": "mhforge slots .", "option": "mhforge option . \"My Mod - Red\" --addon-for main", "slot": "mhforge slot . main Art/Model/Character/ch03/034/001/2/tex/a_ALBD.tex",
+    "set": "mhforge set . author=Me packing=pak", "lint": "mhforge lint .", "validate": "mhforge validate .", "package": "mhforge package .",
+    "bump": "mhforge bump . --part minor", "install": "mhforge install . --scripts", "uninstall": "mhforge uninstall .",
+    "log": "mhforge log --script quick_carve", "scan": "mhforge scan", "inspect": "mhforge inspect \"Some Mod.zip\"", "index": "mhforge index",
+    "ref": "mhforge ref ch03 034 mesh", "conflicts": "mhforge conflicts", "ids": "mhforge ids armor",
+    "import": "mhforge import . \"Some Mod.zip\" --from-option \"Body 1\" --filter \"\\.mdf2\\.\"",
+    "pak": "mhforge pak pack options/main --out my_mod.pak", "fbs": "mhforge fbs scale . --match Bust --factor 1.3 --only Scalevec",
+    "verify": "mhforge verify --quick",
+}
+
+
+def build_parser():
+    p = _Parser(prog="mhforge", description="Monster Hunter Forge: scaffold, check, pack and ship Monster Hunter mods.")
+    p.add_argument("--version", action="version", version=__version__)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--game", help="game profile: wilds (default), rise, world")
+    common.add_argument("--game-dir", help="game folder, when it is not in a Steam library")
+    sub = p.add_subparsers(dest="cmd", parser_class=_Parser)
+    subs = {}
+
+    def add(name, fn, desc):
+        sp = sub.add_parser(name, parents=[common], description=desc, help=desc)
+        sp.set_defaults(fn=fn)
+        subs[name] = sp
+        return sp
+
+    add("doctor", cmd_doctor, "Health of the forge, the game install, REFramework, mod managers and tools, each reported on its own.")
+    sp = add("plan", cmd_plan, "Route a request in plain words: preset, options, steps, facts that matter, what to avoid.")
+    sp.add_argument("request", nargs="+", help="what you want to make")
+    sp = add("capabilities", cmd_capabilities, "Every command with an example; with a command name, its options.")
+    sp.add_argument("command", nargs="?", help="command to describe")
+    sp = add("facts", cmd_facts, "Verified facts about the game's files and loaders, each with its evidence tier.")
+    sp.add_argument("query", nargs="*", help="words to search for")
+    add("tools", cmd_tools, "External tools the routes use, what each is for and which are on this machine.")
+    sp = add("presets", cmd_presets, "List the mod presets, or show one preset's options and steps.")
+    sp.add_argument("id", nargs="?", help="preset id")
+    sp.add_argument("--adult", action="store_true", help="list only the adult presets")
+    sp = add("new", cmd_new, "Create a mod project from a preset (its own folder and Git repository).")
+    sp.add_argument("name", help="the mod's name, as players will see it")
+    sp.add_argument("--preset", required=True, help="preset id (mhforge presets)")
+    sp.add_argument("--set", action="append", metavar="KEY=VALUE", help="set a preset option; repeat for more (lists: a,b,c)")
+    sp.add_argument("--dir", help="project folder (default: ./<name>)")
+    sp.add_argument("--version", default="1.0.0", help="first version")
+    sp.add_argument("--no-git", action="store_true", help="do not create a Git repository")
+    sp = add("slots", cmd_slots, "Which expected files each option has and which are still missing.")
+    sp.add_argument("project", help="project folder")
+    sp = add("option", cmd_option, "Add an installable option (a variant or an add-on) to a project.")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("name", help="option name, as shown in the mod manager")
+    sp.add_argument("--addon-for", help="name or folder of the option this one extends")
+    sp.add_argument("--description", help="one line for modinfo.ini")
+    sp = add("slot", cmd_slot, "Add an expected game file to an option; the current version suffix is appended.")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("option", help="option name or folder")
+    sp.add_argument("path", help="in-game path, with or without natives/STM/ and the suffix")
+    sp.add_argument("--note", help="what goes here")
+    sp = add("set", cmd_set, "Change project fields: name, author, description, category, packing, bundle, homepage, screenshot, adult.")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("pairs", nargs="+", metavar="KEY=VALUE", help="field=value")
+    sp = add("lint", cmd_lint, "Check Lua scripts: syntax (a real parser when StyLua is installed) and REFramework API names.")
+    sp.add_argument("path", help="script or project folder")
+    sp.add_argument("--no-parser", action="store_true", help="skip StyLua even when present")
+    sp = add("validate", cmd_validate, "Structural check of a project or a built zip: paths, suffixes, file contents, scripts, packaging.")
+    sp.add_argument("path", help="project folder or .zip")
+    sp.add_argument("--strict", action="store_true", help="warnings fail too")
+    sp = add("package", cmd_package, "Build the installable zip into dist/ (reproducible; runtime files only) and check it.")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("--out", help="output folder (default: <project>/dist)")
+    sp.add_argument("--strict", action="store_true", help="fail when an expected file is missing")
+    sp.add_argument("--force", action="store_true", help="package even with validation errors")
+    sp = add("bump", cmd_bump, "Raise the version everywhere it is written (mhforge.json, script header, CHANGELOG).")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("--part", choices=["major", "minor", "patch"], help="which number to raise (default: patch)")
+    sp.add_argument("--to", help="set an exact version")
+    sp = add("install", cmd_install, "Deploy on request: --scripts copies reframework/ files into the game, --fluffy hands the zip to Fluffy Mod Manager.")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("--scripts", action="store_true", help="copy the option's reframework/ files into <game>/reframework")
+    sp.add_argument("--fluffy", action="store_true", help="copy the built zip into Fluffy Mod Manager's Mods folder")
+    sp.add_argument("--option", help="which option (needed when the project has several)")
+    sp.add_argument("--force", action="store_true", help="overwrite a file the forge did not install (it is backed up)")
+    sp = add("uninstall", cmd_uninstall, "Remove exactly what install wrote, restoring anything it replaced.")
+    sp.add_argument("project", help="project folder")
+    sp = add("log", cmd_log, "Read REFramework's log of the last session: build, scripts and paks loaded, errors by source.")
+    sp.add_argument("--script", help="report on one script (part of its file name)")
+    sp.add_argument("--file", help="a log file other than the game's")
+    sp.add_argument("--tail", type=int, default=15, help="how many recent lines to include")
+    add("scan", cmd_scan, "What is installed in the game folder: scripts, plugins, mod paks, loose files, mod managers.")
+    sp = add("inspect", cmd_inspect, "Study a mod zip, folder, pak or single game file: options, file types, stale suffixes, models, references.")
+    sp.add_argument("path", help="zip, folder, .pak or game file")
+    sp.add_argument("--names", help="for a pak: list file, folder or zip whose paths name the entries")
+    sp = add("index", cmd_index, "Index every local mod archive: which mod provides which game file. Feeds ref, ids and conflicts.")
+    sp.add_argument("--add", action="append", metavar="PATH", help="extra archive or folder to include; repeatable")
+    sp = add("ref", cmd_ref, "Find game file paths in the index by words (all must match the path or the mod name).")
+    sp.add_argument("words", nargs="+", help="words to match")
+    sp.add_argument("--limit", type=int, default=40, help="most results to print")
+    sp = add("conflicts", cmd_conflicts, "Mods that ship the same game file.")
+    sp.add_argument("--limit", type=int, default=30, help="most pairs to print")
+    sp = add("ids", cmd_ids, "Id tables read from local mods (armor folders and the mods that replace them).")
+    sp.add_argument("table", nargs="?", default="armor", help="armor")
+    sp = add("import", cmd_import, "Copy natives/ and reframework/ files from a mod zip or folder into a project option.")
+    sp.add_argument("project", help="project folder")
+    sp.add_argument("source", help="mod zip or folder")
+    sp.add_argument("--option", help="project option to copy into (default: the first)")
+    sp.add_argument("--from-option", help="only source folders whose name contains this text")
+    sp.add_argument("--filter", help="only paths matching this regular expression")
+    sp.add_argument("--force", action="store_true", help="overwrite files already in the project")
+    sp = add("pak", cmd_pak, "Mod pak files: list, pack a natives/ folder, unpack, or hash a path.")
+    sp.add_argument("action", choices=["list", "pack", "unpack", "hash"], help="what to do")
+    sp.add_argument("target", help="pak file, folder to pack, or path to hash")
+    sp.add_argument("--out", help="output pak (pack) or folder (unpack)")
+    sp.add_argument("--names", help="list file, folder or zip whose paths name the pak's entries")
+    sp = add("fbs", cmd_fbs, "Female Body Sliders presets: list installed ones, show, scale, set, blend or mirror values.")
+    sp.add_argument("action", choices=["list", "info", "scale", "set", "blend", "mirror"], help="what to do")
+    sp.add_argument("target", nargs="?", help="preset .json or project folder")
+    sp.add_argument("values", nargs="*", metavar="KEY=VALUE", help="for set")
+    sp.add_argument("--match", help="scale: regular expression over key names, e.g. Bust|Pec")
+    sp.add_argument("--factor", type=float, help="scale: multiplier")
+    sp.add_argument("--only", help="scale: only keys containing this text, e.g. Scalevec")
+    sp.add_argument("--with", dest="other", help="blend: the other preset")
+    sp.add_argument("--t", type=float, default=0.5, help="blend: 0 keeps this preset, 1 copies the other")
+    sp = add("verify", cmd_verify, "The forge's own gate: data, version mirrors, command reference, every preset scaffolded and packaged twice, tests.")
+    sp.add_argument("--quick", action="store_true", help="skip the test suite and the real-install checks")
+    return p, subs
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+    try:
+        parser, _ = build_parser()
+        if not argv or argv[0] in ("-h", "--help", "help"):
+            out, code = cmd_capabilities(argparse.Namespace(command=None))
+        else:
+            args = parser.parse_args(argv)
+            out, code = args.fn(args)
+    except CliError as e:
+        out, code = {"ok": False, "error": e.message}, e.code
+        if e.fix:
+            out["fix"] = e.fix
+        out.update(e.extra)
+    except SystemExit as e:  # argparse --version / -h on a subcommand
+        return e.code or 0
+    except (OSError, ValueError, KeyError) as e:
+        out, code = {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}, FAIL
+    out.setdefault("ok", code == OK)
+    print(json.dumps(out, indent=1, ensure_ascii=False, default=lambda o: sorted(o) if isinstance(o, (set, frozenset)) else str(o)))
+    return code

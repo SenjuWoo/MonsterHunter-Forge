@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.mhforge/
+dist/
+*.tmp
+FIELD-REPORTS.md
+lessons/

@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "monsterhunter-forge",
+ "entry": {
+  "repository": "https://github.com/SenjuWoo/MonsterHunter-Forge",
+  "install": "Install.ps1 (checkout is the install; skill + mhforge on PATH)",
+  "markers": ["src/mhforge/cli.py", "mhforge.cmd"],
+  "doctor": ["mhforge", "doctor"],
+  "launchers": ["mhforge.cmd"],
+  "capabilities": ["mhforge", "capabilities"],
+  "platforms": ["windows"]
+ }
+}

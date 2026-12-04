@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "common_options": [
+    {"id": "author", "type": "text", "default": "", "help": "shown in the mod manager"},
+    {"id": "description", "type": "text", "default": "", "help": "one line for modinfo.ini"},
+    {"id": "category", "type": "text", "default": null, "help": "mod manager category; free text. In use: Armor, Body, NPC, Scripts, Seikret, Monsters, Model, Visuals, BodyShape"},
+    {"id": "packing", "type": "choice", "choices": ["auto", "loose", "pak"], "default": "auto", "help": "auto: textures go into a pak, everything else stays loose; pak: every natives file in one pak per option"},
+    {"id": "bundle", "type": "text", "default": "", "help": "NameAsBundle: groups this mod's options (and other mods using the same value) under one entry"},
+    {"id": "homepage", "type": "text", "default": "", "help": "link shown in the mod manager"},
+    {"id": "adult", "type": "bool", "default": false, "help": "marks the mod as adult content: adds the tag to the generated page text and README; it changes nothing about what the forge builds"}
+  ],
+  "presets": [
+    {"id": "lua-script", "builder": "script", "title": "REFramework Lua script", "category": "Scripts", "adult": false,
+     "summary": "A script with a settings panel in the REFramework menu, a saved config and a per-frame update. The base for any gameplay or quality-of-life mod.",
+     "template": "lua/script.lua",
+     "options": [
+       {"id": "hotkey", "type": "bool", "default": false, "help": "add a toggle key (set in the panel)"},
+       {"id": "window", "type": "bool", "default": false, "help": "own imgui window instead of a node in the REFramework menu"}
+     ],
+     "steps": ["mhforge new <name> --preset lua-script", "write the behaviour inside update()", "mhforge lint <project>", "mhforge package <project>", "mhforge install <project> --scripts, start the game, then mhforge log --script <id>"],
+     "tools": ["reframework"]},
+    {"id": "lua-hook", "builder": "script", "title": "Method hook (change game behaviour)", "category": "Scripts", "adult": false,
+     "summary": "Hooks one game method: read or rewrite its arguments before it runs, replace its return value after. For damage, drop rates, cooldowns, stamina, any number the game computes in a method.",
+     "template": "lua/hook.lua",
+     "options": [
+       {"id": "type", "type": "text", "default": "app.GUIManager", "help": "full type name; confirm it in REFramework's Object Explorer"},
+       {"id": "method", "type": "text", "default": "lateUpdateApp", "help": "method name, or name(arg types) to pick an overload"},
+       {"id": "mode", "type": "choice", "choices": ["observe", "skip", "replace-return"], "default": "observe", "help": "what the scaffold does until you write the real logic"}
+     ],
+     "steps": ["find the type and method in REFramework > DeveloperTools > ObjectExplorer", "mhforge new <name> --preset lua-hook --set type=<Type> --set method=<method>", "edit pre() / post()", "mhforge lint, install --scripts, run, mhforge log --script <id>"],
+     "avoid": ["writing against a type name from memory: the script logs 'type not found' and does nothing", "allocating or logging every frame inside a hot hook"],
+     "tools": ["reframework"]},
+    {"id": "lua-overlay", "builder": "script", "title": "On-screen overlay / HUD", "category": "Scripts", "adult": false,
+     "summary": "Draws text and bars every frame with REFramework's draw API (no extra plugin), with position, scale and colour in the settings panel.",
+     "template": "lua/overlay.lua",
+     "options": [{"id": "hotkey", "type": "bool", "default": true, "help": "add a show/hide key"}],
+     "steps": ["mhforge new <name> --preset lua-overlay", "fill collect() with the values to show", "mhforge lint, install --scripts, run"],
+     "tools": ["reframework"]},
+    {"id": "lua-data-tweak", "builder": "script", "title": "Runtime data tweak (no file edits)", "category": "Scripts", "adult": false,
+     "summary": "Changes fields of a live game object (a manager singleton or the player) from a table of name = value pairs you edit in the panel. Survives game updates better than a replaced data file.",
+     "template": "lua/data_tweak.lua",
+     "options": [
+       {"id": "singleton", "type": "text", "default": "app.PlayerManager", "help": "managed singleton to read the object from"},
+       {"id": "interval", "type": "int", "default": 60, "help": "frames between re-applying the values"}
+     ],
+     "steps": ["find the field in ObjectExplorer", "mhforge new <name> --preset lua-data-tweak --set singleton=<Type>", "list the fields in TWEAKS", "lint, install --scripts, run"],
+     "tools": ["reframework"]},
+    {"id": "texture-replace", "builder": "assets", "title": "Texture replacement / recolour", "category": "Visuals", "adult": false,
+     "summary": "Replaces textures of anything: armor, weapons, monsters, NPCs, UI. Shipped as a pak. Give the texture paths as targets.",
+     "defaults": {"packing": "pak"},
+     "options": [
+       {"id": "targets", "type": "list", "default": [], "help": "in-game texture paths, e.g. natives/STM/Art/Model/Character/ch03/001/001/2/tex/x_ALBD.tex (the suffix is added). Find them with `mhforge ref`"},
+       {"id": "variants", "type": "list", "default": [], "help": "names of alternative versions (colours, styles); each becomes a selectable option"}
+     ],
+     "steps": ["mhforge ref <words> to find the texture paths in installed mods, or read them from the model's mdf2 with mhforge inspect", "mhforge new <name> --preset texture-replace --set targets=<path,path>", "export each texture as .tex.<suffix> with RE Mesh Editor or MHWs_Tex_Chopper into the slot path", "mhforge slots, validate, package"],
+     "tools": ["re-mesh-editor", "tex-chopper", "reframework"]},
+    {"id": "armor-replace", "builder": "armor", "title": "Armor model replacement", "category": "Armor", "adult": false,
+     "summary": "Replaces the model of a hunter armor set, per part, for one or both body types, with selectable styles per part and optional physics strengths.",
+     "options": [
+       {"id": "armor_id", "type": "text", "default": "001", "help": "three digit armor folder under ch03; `mhforge ids armor` lists the ones seen in your installed mods"},
+       {"id": "body_type", "type": "choice", "choices": ["female", "male", "both"], "default": "female", "help": "which model slot is replaced (variant folder 001 / 000)"},
+       {"id": "variant_base", "type": "text", "default": "00", "help": "first two digits of the variant folder: 00 base set; 30 / 50 / 60 other variants of the set. Check an existing mod of that armor with `mhforge ids armor`: some sets use 100, which this option cannot express (add those slots with `mhforge slot`)"},
+       {"id": "parts", "type": "list", "choices": ["arm", "body", "helm", "leg", "waist"], "default": ["arm", "body", "helm", "leg", "waist"], "help": "armor pieces to replace"},
+       {"id": "styles", "type": "list", "default": [], "help": "names of alternative looks per part (e.g. 1,2,3); empty = one look"},
+       {"id": "physics", "type": "list", "choices": ["none", "lite", "heavy"], "default": [], "help": "physics strengths shipped as add-on options (chain2 + clsp)"}
+     ],
+     "steps": ["mhforge ids armor / mhforge ref <armor name> to find the armor id", "mhforge new <name> --preset armor-replace --set armor_id=<id> --set parts=body,leg", "model each part in Blender on the game skeleton, export mesh + mdf2 with RE Mesh Editor into the slot paths", "mhforge slots, validate, package"],
+     "avoid": ["exporting with a stale suffix: the file is ignored without an error", "changing bone names: the armor follows the hunter skeleton"],
+     "tools": ["blender", "re-mesh-editor", "re-chain-editor", "reframework"]},
+    {"id": "armor-revealing", "builder": "armor", "title": "Revealing / skimpy armor set (adult)", "category": "Armor", "adult": true,
+     "summary": "A cut-down or nude-under version of an armor set built as a full option bundle: exposure levels per part as selectable styles, physics strengths for breasts and butt as add-ons, the way the large armor bundles ship.",
+     "defaults": {"adult": true},
+     "options": [
+       {"id": "armor_id", "type": "text", "default": "001", "help": "three digit armor folder under ch03"},
+       {"id": "body_type", "type": "choice", "choices": ["female", "male", "both"], "default": "female", "help": "which model slot is replaced"},
+       {"id": "variant_base", "type": "text", "default": "00", "help": "first two digits of the variant folder"},
+       {"id": "parts", "type": "list", "choices": ["arm", "body", "helm", "leg", "waist"], "default": ["arm", "body", "leg", "waist"], "help": "armor pieces to replace"},
+       {"id": "styles", "type": "list", "default": ["covered", "skimpy", "topless", "bottomless", "nude"], "help": "exposure levels offered per part; each is its own model"},
+       {"id": "physics", "type": "list", "choices": ["none", "lite", "heavy"], "default": ["none", "lite", "heavy"], "help": "breast and butt jiggle strengths as add-on options"}
+     ],
+     "steps": ["mhforge new <name> --preset armor-revealing --set armor_id=<id>", "model each exposure level on a nude body base (a body-skin-nude mod supplies the skin and anatomy textures), export into the slot paths", "tune chain2 / clsp per physics strength in RE Chain Editor", "mhforge slots, validate, package"],
+     "tools": ["blender", "re-mesh-editor", "re-chain-editor", "reframework"]},
+    {"id": "body-skin-nude", "builder": "assets", "title": "Nude body skin and anatomy textures (adult)", "category": "Body", "adult": true,
+     "summary": "Full nude skin for the hunter or an adult NPC: base skin with nipples and genitals painted in, plus selectable add-ons (pubic hair styles, tan lines, tattoos, body hair, sweat or oil sheen). Shipped as paks, one per option.",
+     "defaults": {"packing": "pak", "adult": true},
+     "options": [
+       {"id": "subject", "type": "text", "default": "female hunter", "help": "whose body: female hunter, male hunter, or an adult NPC by name (Alma, Gemma, Olivia ...)"},
+       {"id": "targets", "type": "list", "default": [], "help": "skin texture paths (albedo, normal, mask). Find them with `mhforge ref skin` or from the body mdf2"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative base skins (pale, tan, dark, freckled)"},
+       {"id": "addons", "type": "list", "default": ["pubic hair - trimmed", "pubic hair - full", "tan lines", "tattoo"], "help": "extra texture layers shipped as add-on options, each with its own pak"}
+     ],
+     "steps": ["mhforge ref skin (or mhforge inspect on a body mod) to get the skin texture paths", "mhforge new <name> --preset body-skin-nude --set subject=<who> --set targets=<paths>", "paint albedo / normal / mask at the source size, export as .tex.<suffix> into each slot", "mhforge slots, validate, package"],
+     "tools": ["re-mesh-editor", "tex-chopper", "reframework"]},
+    {"id": "npc-reskin", "builder": "assets", "title": "NPC outfit / model replacement", "category": "NPC", "adult": false,
+     "summary": "Replaces an NPC's model, outfit or textures (handler, smith, clerk, quest givers).",
+     "options": [
+       {"id": "subject", "type": "text", "default": "", "help": "NPC name, for the titles"},
+       {"id": "targets", "type": "list", "default": [], "help": "paths of the NPC's mesh, mdf2 and textures under ch04; find them with `mhforge ref <name>`"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative outfits"}
+     ],
+     "steps": ["mhforge ref <npc> to find the model paths", "mhforge new <name> --preset npc-reskin --set subject=<npc> --set targets=<paths>", "export mesh / mdf2 / tex into the slots", "slots, validate, package"],
+     "tools": ["blender", "re-mesh-editor", "reframework"]},
+    {"id": "npc-nude", "builder": "assets", "title": "Nude / lewd outfit for an adult NPC (adult)", "category": "NPC", "adult": true,
+     "summary": "Strips or swaps an adult NPC's outfit: nude body with anatomy, lingerie, swimsuit or exposed variants as selectable options, with physics add-ons.",
+     "defaults": {"adult": true},
+     "options": [
+       {"id": "subject", "type": "text", "default": "Alma", "help": "adult NPC by name"},
+       {"id": "targets", "type": "list", "default": [], "help": "paths of the NPC's mesh, mdf2, chain2 and textures; find them with `mhforge ref <name>`"},
+       {"id": "variants", "type": "list", "default": ["nude", "lingerie", "swimsuit", "exposed outfit"], "help": "outfit versions offered"},
+       {"id": "addons", "type": "list", "default": ["physics - lite", "physics - heavy", "pubic hair"], "help": "add-on options"}
+     ],
+     "steps": ["mhforge ref <npc> to find the model paths", "mhforge new <name> --preset npc-nude --set subject=<npc> --set targets=<paths>", "model each version, export into the slots", "slots, validate, package"],
+     "tools": ["blender", "re-mesh-editor", "re-chain-editor", "reframework"]},
+    {"id": "fbs-body-preset", "builder": "fbs", "title": "Body shape preset (Female Body Sliders)", "category": "BodyShape", "adult": true,
+     "summary": "A body-shape preset for the Female Body Sliders mod: breast, butt, hip, thigh, waist and belly size and position, for the hunter or an NPC. Built from one of your installed presets as the base, then scaled, blended or set key by key with `mhforge fbs`.",
+     "defaults": {"adult": true},
+     "options": [
+       {"id": "base", "type": "text", "default": "", "help": "path of an installed preset .json to start from (see `mhforge fbs list`); required, because the key set belongs to the installed Female Body Sliders version"},
+       {"id": "slot", "type": "choice", "choices": ["Body", "Leg"], "default": "Body", "help": "which preset list it appears in"},
+       {"id": "folder", "type": "text", "default": "FBSPresets", "help": "preset folder under reframework/data: FBSPresets for the hunter, <Npc>BSPresets for an NPC"}
+     ],
+     "steps": ["mhforge fbs list", "mhforge new <name> --preset fbs-body-preset --set base=<installed preset.json>", "mhforge fbs scale <project> --match Bust --factor 1.3 (or fbs set / fbs blend)", "mhforge package, install --scripts, pick the preset in the Female Body Sliders panel"],
+     "tools": ["reframework"]},
+    {"id": "weapon-replace", "builder": "assets", "title": "Weapon model / texture replacement", "category": "Model", "adult": false,
+     "summary": "Replaces a weapon's model and textures.",
+     "options": [
+       {"id": "subject", "type": "text", "default": "", "help": "weapon name, for the titles"},
+       {"id": "targets", "type": "list", "default": [], "help": "paths of the weapon's mesh, mdf2 and textures; find them with `mhforge ref <words>`"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative versions"}
+     ],
+     "steps": ["mhforge ref <weapon> for the paths", "mhforge new <name> --preset weapon-replace --set targets=<paths>", "export into the slots", "slots, validate, package"],
+     "tools": ["blender", "re-mesh-editor", "reframework"]},
+    {"id": "monster-reskin", "builder": "assets", "title": "Monster model / texture replacement", "category": "Monsters", "adult": false,
+     "summary": "Recolours, retextures or remodels a monster, including added anatomy; set adult=true for the latter.",
+     "options": [
+       {"id": "subject", "type": "text", "default": "", "help": "monster name, for the titles"},
+       {"id": "targets", "type": "list", "default": [], "help": "paths of the monster's mesh, mdf2 and textures"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative versions (sizes, colours)"}
+     ],
+     "steps": ["mhforge ref <monster> for the paths", "mhforge new <name> --preset monster-reskin --set targets=<paths>", "export into the slots", "slots, validate, package"],
+     "tools": ["blender", "re-mesh-editor", "reframework"]},
+    {"id": "companion-skin", "builder": "assets", "title": "Seikret / Palico skin", "category": "Seikret", "adult": false,
+     "summary": "Replaces the mount's or the Palico's model, feathers, gear or textures.",
+     "options": [
+       {"id": "subject", "type": "text", "default": "Seikret", "help": "Seikret or Palico"},
+       {"id": "targets", "type": "list", "default": [], "help": "paths of the model and textures"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative versions"}
+     ],
+     "steps": ["mhforge ref seikret (or palico) for the paths", "mhforge new <name> --preset companion-skin --set targets=<paths>", "export into the slots", "slots, validate, package"],
+     "tools": ["blender", "re-mesh-editor", "reframework"]},
+    {"id": "data-edit", "builder": "assets", "title": "Game data file edit (.user / .pfb / .msg)", "category": "Scripts", "adult": false,
+     "summary": "Ships edited data tables, prefabs or text: item and armor stats, drop tables, shop lists, enemy parameters, strings. The forge places and packages the files; the edit itself is made in a data editor.",
+     "options": [
+       {"id": "targets", "type": "list", "default": [], "help": "paths of the data files to replace, e.g. natives/STM/GameDesign/.../X.user.3"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative value sets (x2, x5, x10)"}
+     ],
+     "steps": ["unpack the vanilla file with ree-pak-gui and the path list", "edit it in REE Content Editor or REasy (text: REMSG_Converter)", "mhforge new <name> --preset data-edit --set targets=<paths>, copy the edited file into the slot", "slots, validate, package"],
+     "avoid": ["shipping a whole data table to change one row when a lua-data-tweak can do it: replaced tables break on every game update"],
+     "tools": ["ree-pak-gui", "path-list", "content-editor", "reasy", "remsg", "reframework"]},
+    {"id": "generic", "builder": "assets", "title": "Anything else (free-form)", "category": "Model", "adult": false,
+     "summary": "An empty project with one option folder: drop any natives/ and reframework/ files in, add slots and options by hand, package. Use it when no preset fits, or to repackage and combine existing files.",
+     "options": [
+       {"id": "targets", "type": "list", "default": [], "help": "paths to create slots for (optional)"},
+       {"id": "variants", "type": "list", "default": [], "help": "alternative versions"},
+       {"id": "addons", "type": "list", "default": [], "help": "add-on options"}
+     ],
+     "steps": ["mhforge new <name> --preset generic", "copy files under options/main/natives or options/main/reframework", "mhforge option add / slot add as needed", "validate, package"],
+     "tools": ["reframework"]}
+  ]
+}
