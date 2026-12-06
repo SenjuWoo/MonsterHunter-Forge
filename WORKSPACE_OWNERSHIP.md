@@ -2,8 +2,8 @@
 
 - Project root: `.` (this file's directory; one owner shared by every agent).
 - Active source: `.` (version in `src/mhforge/__init__.py`; state in STATE.md).
-- Versioning: one source tree under Git at the project root, a tag per release (local Git works offline; GitHub only when publication is asked for). No version-copy folders; a project already in snapshot folders keeps only its active and previous folder.
-- Repository: local Git on `main`, no remote yet.
+- Versioning: one source tree under Git at the project root, a tag per release. No version-copy folders; a project already in snapshot folders keeps only its active and previous folder.
+- Repository: GitHub public, MIT — https://github.com/SenjuWoo/MonsterHunter-Forge (remote `origin`, branch `main`).
 - Publication intent: local/private by default. A build or release candidate is not permission to publish.
 - Explicit GitHub publication: public and MIT for original work by default, subject to rights/platform terms; preserve existing licences. Mods built with the forge are published where their author chooses.
 - Existing-repository maintenance: preserve its remote/visibility and follow the requested update, documentation, push and release scope.

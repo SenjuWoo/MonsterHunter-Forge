@@ -3,7 +3,7 @@
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
 - Current version: 0.1.0 (tag `v0.1.0`). Last good version: 0.1.0.
-- Publication: local Git only. Not pushed; no GitHub repository exists yet.
+- Publication: GitHub public, MIT (https://github.com/SenjuWoo/MonsterHunter-Forge). Tag `v0.1.0` pushed 2026-12-05.
 
 ## Done
 
@@ -26,7 +26,6 @@ and take it to the "seen in game" tier.
 - No asset mod has been seen in game yet.
 - Rise and World profiles are unverified (no install to measure).
 - No texture conversion or mesh authoring in the forge; routed to external tools.
-- Publication to GitHub waits for the owner's word.
 
 ## Build and run
 
@@ -40,3 +39,4 @@ and take it to the "seen in game" tier.
 ## Log
 
 - 2026-12-04: 0.1.0 built, verified, tagged.
+- 2026-12-05: Published to GitHub (public, MIT). Tag `v0.1.0` at `e2b59f9`; CI green on that SHA.

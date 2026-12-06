@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 .mhforge/
 dist/
+build/
+*.egg-info/
+.venv/
 *.tmp
 FIELD-REPORTS.md
 lessons/

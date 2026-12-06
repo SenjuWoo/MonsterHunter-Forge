@@ -7,13 +7,13 @@ game's log to prove it loaded.
 Monster Hunter Wilds is the measured target. Rise and World have profiles marked `unverified`: the commands run,
 their facts are not yet confirmed against an install.
 
-- Standard library Python only (3.10+). No packages to install, nothing downloaded.
+- Windows is the supported host. Standard library Python only (3.10+); no packages to install, nothing downloaded.
 - Every command prints one JSON object and exits 0 (ok), 1 (failed), 2 (usage), 3 (environment).
 - The game folder and mod-manager folders are read-only inputs. Only `install` writes there, with a receipt.
 
 ## Install
 
-From a checkout (the clone address applies once the repository is published):
+From a checkout:
 
 ```powershell
 git clone https://github.com/SenjuWoo/MonsterHunter-Forge
