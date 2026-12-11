@@ -2,11 +2,13 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.1.0 (tag `v0.1.0`). Last good version: 0.1.0.
+- Current version: 0.1.1. Last good version: 0.1.0 (tag `v0.1.0`).
 - Publication: GitHub public, MIT (https://github.com/SenjuWoo/MonsterHunter-Forge). Tag `v0.1.0` pushed 2026-12-05.
 
 ## Done
 
+- 0.1.1: examples on demand — default `capabilities`/`--help` listings carry syntax only; `--examples`
+  (or one command by name) carries the worked calls.
 - CLI `mhforge` with 28 commands (see docs/COMMANDS.md), 16 presets, 18 routes, facts with evidence tiers.
 - Mod pak reader and writer, proven byte-identical on real mod paks.
 - Offline test suite and real-install tests; `mhforge verify` gate.

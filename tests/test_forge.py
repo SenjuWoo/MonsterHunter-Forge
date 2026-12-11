@@ -621,13 +621,18 @@ class CliTests(Base):
         self.assertTrue(out["groups"]["reframework"]["installed"])
         self.assertIn("fluffy", out["groups"]["mod_managers"])
 
-    def test_capabilities_lists_every_command_with_an_example(self):
+    def test_capabilities_omits_examples_until_asked(self):
         code, out = run("capabilities")
         _, subs = cli.build_parser()
         self.assertEqual({c["command"] for c in out["commands"]}, set(subs))
-        self.assertEqual([c["command"] for c in out["commands"] if not c["example"]], [])
+        self.assertTrue(all("example" not in c for c in out["commands"]))   # default listing: syntax, not worked calls
+        _, with_examples = run("capabilities", "--examples")
+        self.assertEqual({c["command"] for c in with_examples["commands"]}, set(cli.EXAMPLES))
+        self.assertTrue(all(c["example"] for c in with_examples["commands"]))
         self.assertEqual(run("capabilities", "package")[1]["command"], "package")
+        self.assertEqual(run("capabilities", "package")[1]["example"], cli.EXAMPLES["package"])
         self.assertEqual(run()[1]["version"], out["version"])
+        self.assertTrue(all("example" not in c for c in run()[1]["commands"]))   # bare --help is the default listing too
 
     def test_usage_errors_are_json_with_exit_2(self):
         for argv in (["bogus"], ["new", "x"], ["presets", "nope"], ["facts", "--game", "mh9"], ["validate", self.path("none")]):

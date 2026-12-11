@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-11
+
+Context rot: `capabilities` (and bare `--help`, which prints the same listing) no longer carry a worked
+example per command by default; add `--examples` for one working call per command. Describing one command
+(`mhforge capabilities <command>`) still includes its example.
+
 ## 0.1.0
 
 First release. Monster Hunter Wilds is the measured target; Rise and World profiles are unverified.

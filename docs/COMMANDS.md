@@ -31,15 +31,16 @@ Example: `mhforge plan "revealing version of the Bale armor with jiggle physics"
 
 ## capabilities
 
-Every command with an example; with a command name, its options.
+Every command; with a command name, its options and an example. --examples adds one working call per command.
 
 ```
-mhforge capabilities [-h] [--game GAME] [--game-dir GAME_DIR] [command]
+mhforge capabilities [-h] [--game GAME] [--game-dir GAME_DIR] [--examples] [command]
 ```
 
 | Argument | Meaning |
 |---|---|
 | `command` | command to describe |
+| `--examples` | add one working call per command (off by default: worked toy calls in default context anchor the next task) |
 
 Example: `mhforge capabilities package`
 

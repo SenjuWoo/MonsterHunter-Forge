@@ -516,7 +516,7 @@ def cmd_capabilities(a):
                 "options": [{"flags": ", ".join(x.option_strings) or x.dest, "help": x.help, "choices": list(x.choices) if x.choices else None,
                              "default": None if x.default in (None, False, argparse.SUPPRESS) else x.default}
                             for x in sp._actions if x.dest != "help"], "example": EXAMPLES.get(a.command)}, OK
-    return {"ok": True, "version": __version__, "commands": [{"command": n, "help": sp.description, "example": EXAMPLES.get(n)}
+    return {"ok": True, "version": __version__, "commands": [{"command": n, "help": sp.description, **({"example": EXAMPLES.get(n)} if getattr(a, "examples", False) else {})}
                                                              for n, sp in subs.items()],
             "global_options": "--game <wilds|rise|world>  --game-dir <folder>  (every command)",
             "exit_codes": {"0": "ok", "1": "failed", "2": "usage", "3": "environment: game, REFramework or a tool missing"}}, OK
@@ -555,8 +555,9 @@ def build_parser():
     add("doctor", cmd_doctor, "Health of the forge, the game install, REFramework, mod managers and tools, each reported on its own.")
     sp = add("plan", cmd_plan, "Route a request in plain words: preset, options, steps, facts that matter, what to avoid.")
     sp.add_argument("request", nargs="+", help="what you want to make")
-    sp = add("capabilities", cmd_capabilities, "Every command with an example; with a command name, its options.")
+    sp = add("capabilities", cmd_capabilities, "Every command; with a command name, its options and an example. --examples adds one working call per command.")
     sp.add_argument("command", nargs="?", help="command to describe")
+    sp.add_argument("--examples", action="store_true", help="add one working call per command (off by default: worked toy calls in default context anchor the next task)")
     sp = add("facts", cmd_facts, "Verified facts about the game's files and loaders, each with its evidence tier.")
     sp.add_argument("query", nargs="*", help="words to search for")
     add("tools", cmd_tools, "External tools the routes use, what each is for and which are on this machine.")

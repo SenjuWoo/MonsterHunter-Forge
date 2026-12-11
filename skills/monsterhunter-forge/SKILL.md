@@ -16,7 +16,8 @@ mhforge plan "<the request in the user's words>"
 ```
 
 `plan` returns the preset, its options, ordered steps, the facts that matter with their evidence tier, and what
-to avoid. Follow it. `mhforge capabilities` lists every command with an example; `mhforge presets <id>` shows a
+to avoid. Follow it. `mhforge capabilities` lists every command (add `--examples` for one working call per command);
+`mhforge capabilities <command>` carries that command's example; `mhforge presets <id>` shows a
 preset's options.
 
 ## Loop
