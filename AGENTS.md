@@ -42,7 +42,7 @@ One limit: adult presets refuse a subject who is a child character (Nata). Nothi
 tier: `measured` (read from real files by the maintainer), `observed` (counted across installed mods),
 `source` (stated by a linked primary source), `unverified`. Do not present `observed` or `unverified` as
 certain; test first. When the installed game disagrees with a fact, the game is right: `mhforge doctor` reports
-suffix drift (after `mhforge index`), and a `lessons/` entry tells the maintainer.
+suffix drift (after `mhforge index`), and a `lesson-inbox/` entry tells the maintainer.
 
 ## Hard edges
 
@@ -58,7 +58,7 @@ suffix drift (after `mhforge index`), and a `lessons/` entry tells the maintaine
 
 ## Maintaining the forge
 
-- Read `STATE.md`, `PLAN.md`, `DECISIONS.md` and `lessons/` first.
+- Read `STATE.md`, `PLAN.md`, `DECISIONS.md` and `lesson-inbox/` first.
 - Facts live in `data/*.json` with provenance, never hard-coded in Python. A new preset is data plus, when
   needed, a template; it must be reachable from a route (`verify` checks).
 - Gate: `python -I tests/run_tests.py`, then `mhforge verify`. After a CLI change:

@@ -6,5 +6,4 @@ build/
 *.egg-info/
 .venv/
 *.tmp
-FIELD-REPORTS.md
-lessons/
+/lesson-inbox/
