@@ -2,7 +2,7 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.1.1. Last good version: 0.1.1 (tag `v0.1.1` at `3c77f10`).
+- Current version: 0.1.2. Last good version: 0.1.1 (tag `v0.1.1` at `3c77f10`).
 - Publication: GitHub public, MIT (https://github.com/SenjuWoo/MonsterHunter-Forge). Tag `v0.1.0` pushed 2026-12-05. Tag `v0.1.1` pushed 2026-12-11 with a verified wheel+sdist release.
 
 ## Done
