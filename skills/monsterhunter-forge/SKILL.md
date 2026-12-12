@@ -48,3 +48,10 @@ Find real paths and ids in the mods already on the machine: `mhforge index`, `mh
 - Report the tier reached: built, validated, loaded (log), seen in game.
 
 The forge's `docs/PLAYBOOK.md` has the step-by-step for each kind of mod.
+
+## Agent contract (all forges)
+
+- Every command accepts `--json` (JSON on stdout; errors are one JSON envelope on stdout, stderr stays empty, exit 2 = usage). `--version` exits 0.
+- ``mhforge.cmd <cmd>`` — `capabilities` is brief by default (full dump behind its flag); `doctor` and `plan "<task>"` exist on every forge.
+- MCP: opt-in MCP bridge `forge_mcp.py`: tools `plan` / `capabilities` / `doctor` / `run`, stdio, never auto-started.
+- Conformance: this repo's `test_agent_contract.py` runs in its suite/CI.

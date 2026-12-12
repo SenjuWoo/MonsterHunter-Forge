@@ -66,3 +66,10 @@ suffix drift (after `mhforge index`), and a `lesson-inbox/` entry tells the main
 - Version lives in `src/mhforge/__init__.py`, mirrored in `pyproject.toml`, `CHANGELOG.md` and `STATE.md`.
 - Standard library only. No game files, no third-party mod files, no machine paths in the repository.
 - Never add a gate that forbids a method. A gate may ask for evidence.
+
+## Agent contract (all forges)
+
+- Every command accepts `--json` (JSON on stdout; errors are one JSON envelope on stdout, stderr stays empty, exit 2 = usage). `--version` exits 0.
+- ``mhforge.cmd <cmd>`` — `capabilities` is brief by default (full dump behind its flag); `doctor` and `plan "<task>"` exist on every forge.
+- MCP: opt-in MCP bridge `forge_mcp.py`: tools `plan` / `capabilities` / `doctor` / `run`, stdio, never auto-started.
+- Conformance: this repo's `test_agent_contract.py` runs in its suite/CI.
