@@ -1,12 +1,20 @@
 # Agent runbook
 
-You are making a Monster Hunter mod with this forge, or maintaining the forge itself. Either way: commands print
-one JSON object; exit 0 ok, 1 failed, 2 usage, 3 environment. Errors carry a `fix` line. Read it before retrying.
+You are making a Monster Hunter mod with this forge, or maintaining the forge itself.
+
+Every command prints one JSON object on stdout (compact when piped) and exits 0 ok, 1 failed, 2 usage,
+3 environment (game, REFramework or a tool missing). `--json` is accepted everywhere. A usage error is one
+envelope with `error`, `fix` and `next` (the exact command to run next), stderr empty, exit 2. Read `fix` before
+retrying. `mhforge capabilities` lists the commands briefly; `mhforge <command> --help` or
+`mhforge capabilities <command>` gives that command's options and an example in JSON; `--examples` or `--full`
+adds every command's call. Listings stay under 8 KB by default; `--full` returns everything (`facts`, `ref`,
+`ids`, `conflicts`, `capabilities`). `--help` and `--version` never start an action.
+Optional MCP bridge: `python forge_mcp.py` (stdio; tools plan, capabilities, doctor, run), never auto-started.
 
 ## Making a mod
 
-1. `mhforge doctor` once per session. Each part (forge, game, REFramework, mod managers, tools) reports on its
-   own; a missing optional tool is a note, not a stop.
+1. `mhforge doctor` once per session. Each part (forge, installed skill copies, game, REFramework, mod managers,
+   tools) reports on its own; a missing game or optional tool is a named warning with a fix, not a stop.
 2. `mhforge plan "<the request in the user's words>"`. Take the preset, options, steps, facts and avoid list
    from the answer. If the route is `free`, name the thing to change and ask again, or use `generic`.
 3. `mhforge new "<Name>" --preset <id> --set key=value ...`. The project is its own folder and Git repository,
@@ -54,22 +62,16 @@ suffix drift (after `mhforge index`), and a `lesson-inbox/` entry tells the main
   with the tool named in `mhforge tools`.
 - Lint warns, it does not prove a script runs. The log does.
 - Rise and World profiles are `unverified`.
-- `<command> --help` prints plain text; `mhforge capabilities <command>` is the JSON form.
 
-## Maintaining the forge
+## Maintaining the forge (from the Git checkout)
 
 - Read `STATE.md`, `PLAN.md`, `DECISIONS.md` and `lesson-inbox/` first.
 - Facts live in `data/*.json` with provenance, never hard-coded in Python. A new preset is data plus, when
   needed, a template; it must be reachable from a route (`verify` checks).
-- Gate: `python -I tests/run_tests.py`, then `mhforge verify`. After a CLI change:
-  `python -I tools/gen_docs.py`.
+- Gate: `mhforge verify` (it runs the offline suite once, `tests/test_agent_contract.py` included);
+  `mhforge verify --quick` while iterating. After a CLI change: `python -I tools/gen_docs.py`.
 - Version lives in `src/mhforge/__init__.py`, mirrored in `pyproject.toml`, `CHANGELOG.md` and `STATE.md`.
 - Standard library only. No game files, no third-party mod files, no machine paths in the repository.
 - Never add a gate that forbids a method. A gate may ask for evidence.
-
-## Agent contract (all forges)
-
-- Every command accepts `--json` (JSON on stdout; errors are one JSON envelope on stdout, stderr stays empty, exit 2 = usage). `--version` exits 0.
-- ``mhforge.cmd <cmd>`` — `capabilities` is brief by default (full dump behind its flag); `doctor` and `plan "<task>"` exist on every forge.
-- MCP: opt-in MCP bridge `forge_mcp.py`: tools `plan` / `capabilities` / `doctor` / `run`, stdio, never auto-started.
-- Conformance: this repo's `test_agent_contract.py` runs in its suite/CI.
+- Release: `docs/RELEASE.md` is the one path (builder `tools/build_release.py`, ends with `Install.ps1` and
+  `mhforge doctor`).

@@ -5,8 +5,8 @@ description: Make, check, package and install Monster Hunter Wilds mods with the
 
 # Monster Hunter Forge
 
-`mhforge` is on PATH after the forge's `Install.ps1`. Every command prints one JSON object; exit 0 ok, 1 failed,
-2 usage, 3 environment. An error's `fix` field says what to do next.
+`mhforge` is on PATH after the forge's `Install.ps1`. `mhforge capabilities` lists the commands and their JSON
+contract; an error's `fix` and `next` fields say what to do next. The forge's `AGENTS.md` is the full runbook.
 
 ## Start
 
@@ -16,9 +16,8 @@ mhforge plan "<the request in the user's words>"
 ```
 
 `plan` returns the preset, its options, ordered steps, the facts that matter with their evidence tier, and what
-to avoid. Follow it. `mhforge capabilities` lists every command (add `--examples` for one working call per command);
-`mhforge capabilities <command>` carries that command's example; `mhforge presets <id>` shows a
-preset's options.
+to avoid. Follow it. `mhforge <command> --help` (or `mhforge capabilities <command>`) gives that command's
+options and an example; `mhforge presets <id>` shows a preset's options.
 
 ## Loop
 
@@ -47,11 +46,5 @@ Find real paths and ids in the mods already on the machine: `mhforge index`, `mh
   forge checks and packages their output.
 - Report the tier reached: built, validated, loaded (log), seen in game.
 
-The forge's `docs/PLAYBOOK.md` has the step-by-step for each kind of mod.
-
-## Agent contract (all forges)
-
-- Every command accepts `--json` (JSON on stdout; errors are one JSON envelope on stdout, stderr stays empty, exit 2 = usage). `--version` exits 0.
-- ``mhforge.cmd <cmd>`` — `capabilities` is brief by default (full dump behind its flag); `doctor` and `plan "<task>"` exist on every forge.
-- MCP: opt-in MCP bridge `forge_mcp.py`: tools `plan` / `capabilities` / `doctor` / `run`, stdio, never auto-started.
-- Conformance: this repo's `test_agent_contract.py` runs in its suite/CI.
+The forge's `docs/PLAYBOOK.md` has the step-by-step for each kind of mod. MCP hosts can use the opt-in bridge
+`python forge_mcp.py` in the forge folder.

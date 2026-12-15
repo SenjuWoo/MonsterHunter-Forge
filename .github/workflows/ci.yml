@@ -31,7 +31,5 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
-      - name: Offline test suite
-        run: python -I tests/run_tests.py
-      - name: Gate (mhforge verify)
+      - name: Gate (mhforge verify, runs the offline suite once)
         run: python -I -S -c "import sys;sys.path.insert(0,'src');from mhforge.cli import main;sys.exit(main())" verify

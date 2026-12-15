@@ -13,7 +13,7 @@ their facts are not yet confirmed against an install.
 
 ## Install
 
-From a checkout:
+From a checkout (or unzip a release's `monsterhunter-forge-<version>.zip` and run its `Install.ps1`):
 
 ```powershell
 git clone https://github.com/SenjuWoo/MonsterHunter-Forge
@@ -101,16 +101,13 @@ it is for and whether it is on this machine. The forge then checks and packages 
 ## Checks
 
 ```powershell
-python -I tests/run_tests.py
-```
-
-```powershell
 mhforge verify
 ```
 
-`verify` is the release gate: data consistency, version mirrors, the generated command reference, every preset
-scaffolded, filled, validated and packaged twice with identical bytes, pak round trips, template lint, the test
-suite. Tests that need a game install skip without one.
+`verify` is the one gate: data consistency, version mirrors, the generated command reference, every preset
+scaffolded, filled, validated and packaged twice with identical bytes, pak round trips, template lint, and the
+offline test suite (`python -I tests/run_tests.py` runs the suite alone). Tests that need a game install skip
+without one. Releases: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Licence
 
