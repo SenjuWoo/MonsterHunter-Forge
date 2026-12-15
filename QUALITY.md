@@ -4,21 +4,21 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.1.2
-Commit: c99cc2da0687ed1c15d3bb4a780763c940b46867
-Date: 2026-12-11
-Assessor: the Hermes session that built 0.1.1 (meta/muse-ember-1.1 via OpenRouter), scored from runs and API read-backs it executed this session
+Version: 0.2.0
+Commit: 72ffdddf51da6d1d8d484d5a17bc20368becd7fd
+Date: 2026-12-15
+Assessor: the owner session that built 0.2.0, scored from runs it executed on this tree
 Verdict: solid
-Bar: this forge's own v0.1.0 release — tagged at e2b59f9, wheel and sdist published, CI green on that SHA
+Bar: this forge's own v0.1.2 release (tag at 8b1e9ae, CI and CodeQL green on that SHA, source zip published)
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Works as asked (every requested feature, end to end) | 4 | cmd: `python -I tests/run_tests.py` 62 tests OK, including the rewritten capabilities contract (default listing carries no example; `--examples` and single-command description do); cmd: GitHub check-runs on ccc3a6f all success (windows py3.12 + py3.14, Analyze python/actions) |
-| Output quality (look, feel, sound, craft against the bar) | 4 | cmd: CI `mhforge verify` gate success on ccc3a6f; run: `python -I tools/gen_docs.py` regenerated docs/COMMANDS.md from the parser and the diff is the capabilities help/flag lines only |
-| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: 62-test offline suite green, including usage-error JSON contracts; cmd: gh api open alerts on the repo — dependabot 0, code-scanning 0, secret-scanning 0 |
-| Code and data health (structure, no dead or copied leftovers) | 4 | cmd: CI `verify` gate success on the exact SHA; the 0.1.1 diff is one conditional in cmd_capabilities plus the --examples flag, EXAMPLES table retained for docgen and single-command descriptions |
-| Install, docs and packaging (a stranger can use it) | 4 | cmd: check-runs on ccc3a6f 5/5 success; packaging is the unchanged pyproject that produced v0.1.0's published wheel and sdist. This version's own artifacts are built and download-verified after this assessment (see Weakest points) |
-| Evidence (what was really run or seen, not assumed) | 4 | run: full offline suite, gen_docs regeneration, exact-SHA GitHub check-runs and alert counts all executed or read this session; in-game behavior not exercised (see below) |
+| Works as asked (every requested feature, end to end) | 4 | cmd: `mhforge verify` exit 0, all 7 checks ok, 26 preset/option combinations scaffolded, validated and packaged twice; the offline suite inside it passes (count: see the verify output) |
+| Output quality (look, feel, sound, craft against the bar) | 4 | run: piped output is one compact JSON line; default `capabilities`, `facts`, `presets`, `tools`, `plan`, `ref`, `ids`, `conflicts`, `doctor` measured under 8 KB on this PC and held there by a test on a synthetic 60-mod index; `<command> --help` answers in JSON for every command (tested) |
+| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: usage errors from a real process exit 2 with empty stderr and `error`/`fix`/`next` (tested); a test file planted with a failing assert made `mhforge verify` exit 1 with the failure named; gh api open alerts dependabot 0, code-scanning 0, secret-scanning 0 |
+| Code and data health (structure, no dead or copied leftovers) | 4 | cmd: `verify` command-reference and version-mirror checks ok; the agent contract has one home (AGENTS.md), the duplicated block is gone from the skill; the release builder is standard library only |
+| Install, docs and packaging (a stranger can use it) | 4 | run: `Install.ps1 -SkipTests` exit 0, then `mhforge doctor` by name from another folder exit 0 with `skills.ok` true (both installed copies match source by content hash); `tools/build_release.py` builds the same zip twice, ships every documented runtime file including `forge_mcp.py` and no maintainer records (tested) |
+| Evidence (what was really run or seen, not assumed) | 4 | run: every line above was executed on this tree; CI on the new SHA and in-game behaviour were not (see below) |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -26,13 +26,14 @@ comparing the result, not from reading the code. The verdict can be no better
 than the lowest score allows.
 
 ## Weakest points
-- 0.1.1's wheel/sdist are not yet built or download-verified at assessment time (this file is what the release gate required before tagging), so packaging evidence for this version is inherited from 0.1.0's proven build, not yet from 0.1.1 artifacts.
-- No asset mod produced by this forge has been seen in game yet (STATE.md says so plainly); every score above rests on offline gates and CI.
-- An agent that previously read worked examples out of the default `capabilities` listing must now pass `--examples`; intentional (context rot), documented in the skill, but noticeable.
+- No asset mod produced by this forge has been seen in game; every score rests on offline gates and the local install (PLAN P1, blocked on REFramework).
+- The 0.2.0 release asset has not been built from the tagged SHA or downloaded back yet; that is the release stage's job (`docs/RELEASE.md`).
+- `ref` default limit dropped from 40 to 25 and `facts` without words now lists one line per fact: an agent that relied on the old shapes must pass `--full` or words.
 
 ## Not checked
-- In-game behavior of any forge-produced mod: the game-side crash note in STATE.md (REFramework vs the updated game) is still open, and no asset mod has been seen in game.
-- Whether a cold small model still discovers the forge as well with examples gated: the contract test proves the flag works, not that discovery quality is unchanged.
+- CI and CodeQL on 72ffddd (not pushed in this pass).
+- In-game behaviour of any forge-produced mod: the game crashes on its own with the current REFramework nightly.
+- Rise and World profiles (no install to measure).
 
 ## Next to raise the score
-- Build one asset mod (texture or armor preset) and see it in game — STATE.md's own next step — then re-assess with runtime evidence.
+- Release 0.2.0 by `docs/RELEASE.md` and record CI, CodeQL and the asset hash; then build one asset mod and see it in game.
