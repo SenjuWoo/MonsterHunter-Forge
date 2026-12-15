@@ -57,8 +57,14 @@ def _version_mirrors():
         m = re.search(r"^## \[?v?([0-9][^\]\s]*)", f.read(), re.M)
     if not m or m.group(1) != __version__:
         out.append(("CHANGELOG.md", "top entry %s is not %s" % (m.group(1) if m else None, __version__)))
-    with open(os.path.join(ROOT, "STATE.md"), encoding="utf-8") as f:
-        if not re.search(r"version[^\n]*\b%s\b" % re.escape(__version__), f.read(), re.I):
+    state = os.path.join(ROOT, "STATE.md")
+    if os.path.isfile(state) or os.path.isdir(os.path.join(ROOT, ".git")):  # a release zip ships without maintainer records
+        try:
+            with open(state, encoding="utf-8") as f:
+                named = re.search(r"version[^\n]*\b%s\b" % re.escape(__version__), f.read(), re.I)
+        except OSError:
+            named = None
+        if not named:
             out.append(("STATE.md", "does not name version %s" % __version__))
     return out
 
