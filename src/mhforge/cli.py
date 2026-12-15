@@ -12,7 +12,48 @@ from .core import CliError, ENV, FAIL, OK, ROOT, USAGE, data, posix
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
-        raise CliError(message, USAGE, fix="see the command's options: mhforge capabilities %s" % (self.prog.split(" ", 1)[1] if " " in self.prog else ""))
+        sub = self.prog.split(" ", 1)[1] if " " in self.prog else None
+        if sub:
+            raise CliError(message, USAGE, fix="see the command's options: mhforge capabilities %s" % sub, next="mhforge capabilities %s" % sub)
+        raise CliError(message, USAGE, fix="mhforge capabilities (lists every command)", next="mhforge capabilities")
+
+
+def _next_for(argv, subs):
+    """The exact command to run after a usage error: that command's description, else the listing."""
+    cmd = next((x for x in argv if not x.startswith("-")), None)
+    return "mhforge capabilities %s" % cmd if cmd in subs else "mhforge capabilities"
+
+
+def _skills():
+    """Installed copies of the forge's skill compared with the source by content hash (line endings normalised).
+    A skills folder that does not exist is skipped: that agent is not on this PC."""
+    import hashlib
+    src = os.path.join(ROOT, "skills", "monsterhunter-forge")
+
+    def digest(folder):
+        h = hashlib.sha256()
+        for rel in sorted(posix(os.path.relpath(os.path.join(d, f), folder)) for d, _, fs in os.walk(folder) for f in fs
+                          if "__pycache__" not in d):
+            with open(os.path.join(folder, *rel.split("/")), "rb") as f:
+                h.update(rel.encode() + b"\0" + f.read().replace(b"\r\n", b"\n") + b"\0")
+        return h.hexdigest()
+
+    if not os.path.isdir(src):
+        return {"ok": True, "note": "no skill folder in this checkout"}
+    want, copies = digest(src), []
+    home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    for agent in (".claude", ".agents"):
+        base = os.path.join(home, agent, "skills")
+        if not os.path.isdir(base):
+            continue
+        dst = os.path.join(base, "monsterhunter-forge")
+        state = "missing" if not os.path.isdir(dst) else ("current" if digest(dst) == want else "stale")
+        copies.append({"agent": agent.lstrip("."), "state": state})
+    out = {"ok": all(c["state"] == "current" for c in copies), "source_sha256": want[:16], "copies": copies}
+    if not out["ok"]:
+        out["warning"] = "an installed skill copy differs from this checkout's skills/monsterhunter-forge"
+        out["fix"] = "powershell -NoProfile -File \"%s\" -SkipTests" % os.path.join(ROOT, "Install.ps1")
+    return out
 
 
 def _game(a, need=True):
@@ -62,10 +103,17 @@ def cmd_doctor(a):
     groups["forge"] = forge
     if not forge["ok"]:
         return {"ok": False, "groups": groups, "fix": "restore the checkout: git -C \"%s\" checkout -- data templates" % ROOT}, FAIL
+    groups["skills"] = _skills()  # a stale installed skill is a warning with a fix, never a red forge
     prof = game.profile(a.game)
-    gdir = game.find_game(prof, a.game_dir)
+    try:
+        gdir, configured = game.find_game(prof, a.game_dir), None
+    except CliError as e:  # --game-dir or MHFORGE_GAME_DIR names a folder without the game: report it, keep going
+        gdir, configured = None, e
     g = {"profile": prof["id"], "title": prof["title"], "support": prof["support"], "ok": bool(gdir), "dir": gdir}
-    if not gdir:
+    if configured:
+        g["warning"], g["fix"] = configured.message, configured.fix
+        code = ENV
+    elif not gdir:
         g["fix"] = "install %s from Steam, or pass --game-dir \"<folder with %s>\" / set %s" % (prof["title"], prof["exe"], game.ENV_GAME)
         code = ENV
     else:
@@ -157,7 +205,15 @@ def cmd_plan(a):
 
 def cmd_facts(a):
     from . import game, routes
-    return {"ok": True, **routes.facts(" ".join(a.query) or None, game.profile(a.game)["id"] if a.game else None)}, OK
+    r = routes.facts(" ".join(a.query) or None, game.profile(a.game)["id"] if a.game else None)
+    if a.full:
+        return {"ok": True, **r}, OK
+    if not a.query:  # bounded catalog: one line per fact; the full text comes by words or --full
+        r["facts"] = [{k: f[k] for k in ("id", "topic", "tier")} for f in r["facts"]]
+        return {"ok": True, **r, "next": "mhforge facts <words>   (full text of the matching facts; --full for all)"}, OK
+    r["truncated"] = max(0, len(r["facts"]) - a.limit)
+    r["facts"] = r["facts"][:a.limit]
+    return {"ok": True, **r}, OK
 
 
 def cmd_presets(a):
@@ -366,17 +422,21 @@ def cmd_index(a):
 
 def cmd_ref(a):
     from . import game, scan
-    return {"ok": True, **scan.ref(game.profile(a.game), a.words, a.limit)}, OK
+    return {"ok": True, **scan.ref(game.profile(a.game), a.words, None if a.full else a.limit)}, OK
 
 
 def cmd_conflicts(a):
     from . import game, scan
-    return {"ok": True, **scan.conflicts(game.profile(a.game), a.limit)}, OK
+    return {"ok": True, **scan.conflicts(game.profile(a.game), None if a.full else a.limit)}, OK
 
 
 def cmd_ids(a):
     from . import game, scan
-    return {"ok": True, **scan.ids(game.profile(a.game), a.table)}, OK
+    r = scan.ids(game.profile(a.game), a.table)
+    if not a.full:
+        r["truncated"] = max(0, len(r["ids"]) - a.limit)
+        r["ids"] = r["ids"][:a.limit]
+    return {"ok": True, **r}, OK
 
 
 def cmd_import(a):
@@ -510,14 +570,19 @@ def cmd_capabilities(a):
     parser, subs = build_parser()
     if a.command:
         if a.command not in subs:
-            raise CliError("unknown command: %s" % a.command, USAGE, fix="commands: " + ", ".join(sorted(subs)))
+            raise CliError("unknown command: %s" % a.command, USAGE, fix="commands: " + ", ".join(sorted(subs)), next="mhforge capabilities")
         sp = subs[a.command]
         return {"ok": True, "command": a.command, "help": sp.description, "usage": " ".join(sp.format_usage().split()[1:]),
                 "options": [{"flags": ", ".join(x.option_strings) or x.dest, "help": x.help, "choices": list(x.choices) if x.choices else None,
                              "default": None if x.default in (None, False, argparse.SUPPRESS) else x.default}
                             for x in sp._actions if x.dest != "help"], "example": EXAMPLES.get(a.command)}, OK
-    return {"ok": True, "version": __version__, "commands": [{"command": n, "help": sp.description, **({"example": EXAMPLES.get(n)} if getattr(a, "examples", False) else {})}
+    full = getattr(a, "full", False)
+    examples = full or getattr(a, "examples", False)
+    return {"ok": True, "version": __version__, "commands": [{"command": n, "help": sp.description,
+                                                              **({"usage": " ".join(sp.format_usage().split()[1:])} if full else {}),
+                                                              **({"example": EXAMPLES.get(n)} if examples else {})}
                                                              for n, sp in subs.items()],
+            "more": "mhforge capabilities <command> (its options and an example); --examples or --full for every command",
             "global_options": "--game <wilds|rise|world>  --game-dir <folder>  (every command)",
             "exit_codes": {"0": "ok", "1": "failed", "2": "usage", "3": "environment: game, REFramework or a tool missing"}}, OK
 
@@ -558,8 +623,11 @@ def build_parser():
     sp = add("capabilities", cmd_capabilities, "Every command; with a command name, its options and an example. --examples adds one working call per command.")
     sp.add_argument("command", nargs="?", help="command to describe")
     sp.add_argument("--examples", action="store_true", help="add one working call per command (off by default: worked toy calls in default context anchor the next task)")
+    sp.add_argument("--full", action="store_true", help="everything: each command's usage line and example")
     sp = add("facts", cmd_facts, "Verified facts about the game's files and loaders, each with its evidence tier.")
-    sp.add_argument("query", nargs="*", help="words to search for")
+    sp.add_argument("query", nargs="*", help="words to search for (without words: one line per fact)")
+    sp.add_argument("--limit", type=int, default=12, help="most matching facts to print in full")
+    sp.add_argument("--full", action="store_true", help="every fact in full")
     add("tools", cmd_tools, "External tools the routes use, what each is for and which are on this machine.")
     sp = add("presets", cmd_presets, "List the mod presets, or show one preset's options and steps.")
     sp.add_argument("id", nargs="?", help="preset id")
@@ -621,11 +689,15 @@ def build_parser():
     sp.add_argument("--add", action="append", metavar="PATH", help="extra archive or folder to include; repeatable")
     sp = add("ref", cmd_ref, "Find game file paths in the index by words (all must match the path or the mod name).")
     sp.add_argument("words", nargs="+", help="words to match")
-    sp.add_argument("--limit", type=int, default=40, help="most results to print")
+    sp.add_argument("--limit", type=int, default=25, help="most results to print")
+    sp.add_argument("--full", action="store_true", help="every match")
     sp = add("conflicts", cmd_conflicts, "Mods that ship the same game file.")
     sp.add_argument("--limit", type=int, default=30, help="most pairs to print")
+    sp.add_argument("--full", action="store_true", help="every pair")
     sp = add("ids", cmd_ids, "Id tables read from local mods (armor folders and the mods that replace them).")
     sp.add_argument("table", nargs="?", default="armor", help="armor")
+    sp.add_argument("--limit", type=int, default=40, help="most ids to print")
+    sp.add_argument("--full", action="store_true", help="every id")
     sp = add("import", cmd_import, "Copy natives/ and reframework/ files from a mod zip or folder into a project option.")
     sp.add_argument("project", help="project folder")
     sp.add_argument("source", help="mod zip or folder")
@@ -658,12 +730,15 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
+    subs = {}
     try:
-        parser, _ = build_parser()
+        parser, subs = build_parser()
         if argv and argv[0] == "--version":
             out, code = {"ok": True, "version": __version__}, OK
         elif not argv or argv[0] in ("-h", "--help", "help"):
             out, code = cmd_capabilities(argparse.Namespace(command=None))
+        elif argv[0] in subs and any(x in ("-h", "--help") for x in argv[1:]):  # `<command> --help` is that command's JSON description
+            out, code = cmd_capabilities(argparse.Namespace(command=argv[0]))
         else:
             args = parser.parse_args(argv)
             out, code = args.fn(args)
@@ -672,11 +747,16 @@ def main(argv=None):
         if e.fix:
             out["fix"] = e.fix
         out.update(e.extra)
-    except SystemExit as e:  # argparse --version / -h on a subcommand
+    except SystemExit as e:  # argparse printing on its own; every path above answers before this can happen
         return e.code or 0
     except Exception as e:  # one JSON object on stdout, whatever went wrong
         out, code = {"ok": False, "error": "%s: %s" % (type(e).__name__, e),
                      "fix": "check the input named in the error; `mhforge capabilities <command>` shows what the command takes"}, FAIL
+    if code == USAGE:
+        out.setdefault("next", _next_for(argv, subs))
+        out.setdefault("fix", "check the arguments against: %s" % out["next"])
     out.setdefault("ok", code == OK)
-    print(json.dumps(out, indent=1, ensure_ascii=False, default=lambda o: sorted(o) if isinstance(o, (set, frozenset)) else str(o)))
+    tty = getattr(sys.stdout, "isatty", lambda: False)()  # compact for pipes and agents, indented for a person
+    print(json.dumps(out, indent=1 if tty else None, separators=None if tty else (",", ":"), ensure_ascii=False,
+                     default=lambda o: sorted(o) if isinstance(o, (set, frozenset)) else str(o)))
     return code

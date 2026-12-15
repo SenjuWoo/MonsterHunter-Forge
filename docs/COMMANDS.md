@@ -4,6 +4,7 @@ Generated from the parser by `python -I tools/gen_docs.py`; do not edit by hand.
 
 Every command prints one JSON object. Exit codes: 0 ok, 1 failed, 2 usage, 3 environment (game, REFramework
 or a tool is missing). `--game <wilds|rise|world>` and `--game-dir <folder>` are accepted by every command.
+`mhforge <command> --help` prints that command's entry below as JSON (the same as `mhforge capabilities <command>`).
 
 ## doctor
 
@@ -34,13 +35,14 @@ Example: `mhforge plan "revealing version of the Bale armor with jiggle physics"
 Every command; with a command name, its options and an example. --examples adds one working call per command.
 
 ```
-mhforge capabilities [-h] [--game GAME] [--game-dir GAME_DIR] [--examples] [command]
+mhforge capabilities [-h] [--game GAME] [--game-dir GAME_DIR] [--examples] [--full] [command]
 ```
 
 | Argument | Meaning |
 |---|---|
 | `command` | command to describe |
 | `--examples` | add one working call per command (off by default: worked toy calls in default context anchor the next task) |
+| `--full` | everything: each command's usage line and example |
 
 Example: `mhforge capabilities package`
 
@@ -49,12 +51,14 @@ Example: `mhforge capabilities package`
 Verified facts about the game's files and loaders, each with its evidence tier.
 
 ```
-mhforge facts [-h] [--game GAME] [--game-dir GAME_DIR] [query ...]
+mhforge facts [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT] [--full] [query ...]
 ```
 
 | Argument | Meaning |
 |---|---|
-| `query` | words to search for |
+| `query` | words to search for (without words: one line per fact) |
+| `--limit` | most matching facts to print in full |
+| `--full` | every fact in full |
 
 Example: `mhforge facts pak`
 
@@ -320,13 +324,14 @@ Example: `mhforge index`
 Find game file paths in the index by words (all must match the path or the mod name).
 
 ```
-mhforge ref [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT] words [words ...]
+mhforge ref [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT] [--full] words [words ...]
 ```
 
 | Argument | Meaning |
 |---|---|
 | `words` | words to match |
 | `--limit` | most results to print |
+| `--full` | every match |
 
 Example: `mhforge ref ch03 034 mesh`
 
@@ -335,12 +340,13 @@ Example: `mhforge ref ch03 034 mesh`
 Mods that ship the same game file.
 
 ```
-mhforge conflicts [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT]
+mhforge conflicts [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT] [--full]
 ```
 
 | Argument | Meaning |
 |---|---|
 | `--limit` | most pairs to print |
+| `--full` | every pair |
 
 Example: `mhforge conflicts`
 
@@ -349,12 +355,14 @@ Example: `mhforge conflicts`
 Id tables read from local mods (armor folders and the mods that replace them).
 
 ```
-mhforge ids [-h] [--game GAME] [--game-dir GAME_DIR] [table]
+mhforge ids [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT] [--full] [table]
 ```
 
 | Argument | Meaning |
 |---|---|
 | `table` | armor |
+| `--limit` | most ids to print |
+| `--full` | every id |
 
 Example: `mhforge ids armor`
 

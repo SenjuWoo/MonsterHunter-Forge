@@ -7,7 +7,8 @@ def render():
     out = ["# Commands", "",
            "Generated from the parser by `python -I tools/gen_docs.py`; do not edit by hand.", "",
            "Every command prints one JSON object. Exit codes: 0 ok, 1 failed, 2 usage, 3 environment (game, REFramework",
-           "or a tool is missing). `--game <wilds|rise|world>` and `--game-dir <folder>` are accepted by every command.", ""]
+           "or a tool is missing). `--game <wilds|rise|world>` and `--game-dir <folder>` are accepted by every command.",
+           "`mhforge <command> --help` prints that command's entry below as JSON (the same as `mhforge capabilities <command>`).", ""]
     for name, sp in subs.items():
         out += ["## %s" % name, "", sp.description, "", "```", " ".join(sp.format_usage().split()[1:]), "```", ""]
         rows = [a for a in sp._actions if a.dest not in ("help", "game", "game_dir")]

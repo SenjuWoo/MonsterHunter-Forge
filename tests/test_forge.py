@@ -657,6 +657,132 @@ class CliTests(Base):
         self.assertEqual(project.load(self.path("w"))["options"][0]["slots"][0]["path"], "nativePC/chara/a.mod3")
 
 
+def run_bytes(*argv):
+    """Raw stdout of one command, as an agent reading a pipe gets it."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cli.main(list(argv))
+    return code, out.getvalue().encode("utf-8")
+
+
+CEILING = 8192  # bytes: a default listing an agent reads must stay under this (FLEET.md)
+
+
+class AgentSurfaceTests(Base):
+    def fake_index(self, mods=60, per_mod=80):
+        """A large synthetic path index, so ref, ids and conflicts have far more rows than their default limits."""
+        from mhforge import game
+        names = [{"file": "m%d.zip" % i, "name": "Some Long Armor Mod Name Number %d" % i} for i in range(mods)]
+        paths = {}
+        for i in range(mods):
+            for j in range(per_mod):
+                p = "natives/STM/Art/Model/Character/ch03/%03d/%03d/2/ch03_%03d_%04d_mesh.mesh.241111606" % (j, i % 3, j, i)
+                paths.setdefault(p, []).append(i)
+                shared = "natives/STM/Art/Model/Character/ch03/%03d/000/2/tex/shared_ALBD.tex.241106027" % j
+                paths.setdefault(shared, []).append(i)
+        with open(scan._index_path(game.profile("wilds")), "w", encoding="utf-8") as f:
+            json.dump({"schema": 1, "game": "wilds", "built": "test", "mods": names, "paths": paths,
+                       "suffixes": {"mesh.241111606": 1}, "unreadable": []}, f)
+
+    def test_default_listings_stay_under_the_byte_ceiling_and_full_returns_more(self):
+        self.fake_index()
+        with mock.patch("mhforge.game.running", return_value=False):
+            listings = [("capabilities",), ("capabilities", "--examples"), ("facts",), ("facts", "tex"), ("presets",),
+                        ("tools",), ("plan", "nude armor with jiggle physics"), ("ref", "ch03"), ("ids",), ("conflicts",),
+                        ("doctor", "--game-dir", self.fake_game())]
+            for argv in listings:
+                code, raw = run_bytes(*argv)
+                self.assertIn(code, (OK, ENV), argv)
+                self.assertLess(len(raw), CEILING, argv)
+        for argv, key in ((("ref", "ch03"), "results"), (("ids",), "ids"), (("conflicts",), "pairs"), (("facts",), "facts")):
+            short, full = run(*argv)[1], run(*argv, "--full")[1]
+            self.assertGreater(len(json.dumps(full[key])), len(json.dumps(short[key])), argv)
+        self.assertTrue(all("fact" in f for f in run("facts", "--full")[1]["facts"]))
+        self.assertTrue(all("usage" in c and c["example"] for c in run("capabilities", "--full")[1]["commands"]))
+
+    def test_piped_json_is_one_compact_line(self):
+        _, raw = run_bytes("capabilities")
+        self.assertEqual(raw.count(b"\n"), 1)
+        self.assertNotIn(b'": ', raw)
+
+    def test_subcommand_help_is_that_command_in_json(self):
+        _, subs = cli.build_parser()
+        for name in subs:
+            for flag in ("--help", "-h"):
+                code, out = run(name, flag, "--json")
+                self.assertEqual((code, out["command"]), (OK, name), (name, flag))
+                self.assertIn("options", out)
+
+    def test_usage_errors_name_the_next_command(self):
+        code, out = run("bogus")
+        self.assertEqual(code, USAGE)
+        self.assertEqual((out["fix"], out["next"]), ("mhforge capabilities (lists every command)", "mhforge capabilities"))
+        for argv, want in ((["new", "x"], "mhforge capabilities new"), (["set", self.path("none"), "x"], "mhforge capabilities set"),
+                           (["capabilities", "nope"], "mhforge capabilities"), (["pak", "zip", "x"], "mhforge capabilities pak")):
+            code, out = run(*argv)
+            self.assertEqual(code, USAGE, argv)
+            self.assertEqual(out["next"], want, argv)
+            self.assertTrue(out["fix"].strip() and not out["fix"].endswith(" "), argv)
+
+    def test_usage_error_from_a_real_process_is_one_envelope_with_empty_stderr(self):
+        import subprocess
+        import sys
+        boot = "import sys;sys.path.insert(0,'src');from mhforge.cli import main;sys.exit(main())"
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for argv, want in ((["bogus", "--json"], "mhforge capabilities"), (["new", "x", "--json"], "mhforge capabilities new")):
+            r = subprocess.run([sys.executable, "-I", "-S", "-c", boot, *argv], cwd=root, capture_output=True,
+                               stdin=subprocess.DEVNULL, timeout=120)
+            self.assertEqual((r.returncode, r.stderr), (USAGE, b""), argv)
+            out = json.loads(r.stdout.decode("utf-8"))
+            self.assertEqual((out["ok"], out["next"]), (False, want))
+            self.assertTrue(out["error"] and out["fix"])
+
+    def test_doctor_reports_installed_skill_drift_by_content(self):
+        home = self.path("user")
+        src = os.path.join(cli.ROOT, "skills", "monsterhunter-forge", "SKILL.md")
+        claude = os.path.join(home, ".claude", "skills", "monsterhunter-forge")
+        os.makedirs(claude)
+        os.makedirs(os.path.join(home, ".agents", "skills"))
+        with open(src, "rb") as f:
+            body = f.read()
+        with open(os.path.join(claude, "SKILL.md"), "wb") as f:
+            f.write(body.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))  # other line endings, same content
+        with mock.patch.dict(os.environ, {"USERPROFILE": home}):
+            code, out = run("doctor")
+            self.assertEqual(code, ENV)  # no game in tests; skill drift never changes the exit code
+            sk = out["groups"]["skills"]
+            self.assertEqual({c["agent"]: c["state"] for c in sk["copies"]}, {"claude": "current", "agents": "missing"})
+            self.assertFalse(sk["ok"])
+            self.assertIn("Install.ps1", sk["fix"])
+            shutil.copytree(claude, os.path.join(home, ".agents", "skills", "monsterhunter-forge"))
+            self.assertTrue(run("doctor")[1]["groups"]["skills"]["ok"])
+            with open(os.path.join(claude, "SKILL.md"), "ab") as f:
+                f.write(b"\nold text\n")
+            sk = run("doctor")[1]["groups"]["skills"]
+            self.assertEqual(({c["agent"]: c["state"] for c in sk["copies"]}, sk["ok"]), ({"claude": "stale", "agents": "current"}, False))
+            os.makedirs(self.path("empty"))
+            with mock.patch.dict(os.environ, {"USERPROFILE": self.path("empty")}):
+                self.assertEqual(run("doctor")[1]["groups"]["skills"], {"ok": True, "source_sha256": sk["source_sha256"], "copies": []})
+
+    def test_doctor_names_a_configured_game_folder_that_is_gone(self):
+        with mock.patch.dict(os.environ, {"MHFORGE_GAME_DIR": self.path("gone")}):
+            code, out = run("doctor")
+        self.assertEqual(code, ENV)
+        self.assertTrue(out["groups"]["forge"]["ok"])
+        self.assertIn("gone", out["groups"]["game"]["warning"])
+        self.assertIn("MHFORGE_GAME_DIR", out["groups"]["game"]["fix"])
+
+    def test_commands_named_in_the_agent_docs_exist(self):
+        import re
+        _, subs = cli.build_parser()
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for doc in ("AGENTS.md", "README.md", os.path.join("skills", "monsterhunter-forge", "SKILL.md"), os.path.join("docs", "PLAYBOOK.md")):
+            with open(os.path.join(root, doc), encoding="utf-8") as f:
+                named = set(re.findall(r"(?:`|^)mhforge ([a-z][a-z-]*)", f.read(), re.M))  # inline code and code-block lines
+            self.assertTrue(named, doc)
+            self.assertFalse(named - set(subs), doc)
+
+
 class GateTests(Base):
     def test_gate_tables_are_consistent(self):
         self.assertEqual(verify._data_checks(), [])

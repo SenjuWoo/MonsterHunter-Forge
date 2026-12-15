@@ -242,6 +242,7 @@ def ref(prof, words, limit=40):
         if all(w in hay for w in ws):
             hits.append({"path": path, "mods": sorted({idx["mods"][i]["name"] for i in owners})[:4], "providers": len(owners)})
     hits.sort(key=lambda h: (-h["providers"], h["path"].lower()))
+    limit = len(hits) if limit is None else limit
     return {"query": words, "matches": len(hits), "results": hits[:limit], "truncated": max(0, len(hits) - limit),
             "source": "paths provided by %d local mod archives (index built %s)" % (len(idx["mods"]), idx["built"]),
             "note": "copy a provider's file into a project with: mhforge import <project> <archive> --filter <regex>"}
@@ -257,6 +258,7 @@ def conflicts(prof, limit=30):
             for i in range(len(names)):
                 for j in range(i + 1, len(names)):
                     pairs[(names[i], names[j])] += 1
+    limit = len(pairs) if limit is None else limit
     return {"files_provided_by_more_than_one_mod": files,
             "pairs": [{"a": a, "b": b, "shared_files": n} for (a, b), n in pairs.most_common(limit)],
             "truncated": max(0, len(pairs) - limit),
