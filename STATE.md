@@ -2,17 +2,18 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.2.0 (not yet released: pushed, tagged and published by the release path in
-  `docs/RELEASE.md`).
-- Last known-good release: 0.1.2, tag `v0.1.2` at `8b1e9ae`, CI and CodeQL green on that SHA, asset
-  `monsterhunter-forge-0.1.2.zip` sha256 `184368194f131e0fc83800c0ed8a125ed480aab3af99bf42585767c7d5742c87`.
+- Current version: 0.2.0
+- Last known-good release: 0.2.0, tag `v0.2.0` at `e9786e0`, CI (Windows, Python 3.12 and 3.14) and CodeQL
+  green on that SHA, open alerts 0, asset `monsterhunter-forge-0.2.0.zip` sha256
+  `bc8c08c87408531db120e31511e949ef94cf96966e37522599c2417fdf299ff6` (downloaded back and matched, a local
+  rebuild gives the same hash). Installed on the maintainer PC with `Install.ps1 -SkipTests`; `mhforge doctor`
+  exit 0, `skills.ok` true.
+- Rollback: 0.1.2, tag `v0.1.2` at `8b1e9ae`.
 - Publication: GitHub public, MIT (https://github.com/SenjuWoo/MonsterHunter-Forge).
 
 ## Next action
 
-Release 0.2.0 by `docs/RELEASE.md` (push, CI and CodeQL green on the SHA, tag, build, publish, install, doctor).
-
-Then, when a REFramework nightly survives the game build of 2026-12-03 (the game crashes about 70 s after start
+When a REFramework nightly survives the game build of 2026-12-03 (the game crashes about 70 s after start
 with nightly 01466, with or without forge files): `mhforge doctor` (no crash warning after a session), build one
 asset mod (a texture or armor preset) and take it to the "seen in game" tier.
 

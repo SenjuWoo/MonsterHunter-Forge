@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.2.0
-Commit: 72ffdddf51da6d1d8d484d5a17bc20368becd7fd
+Commit: e9786e019b0a36467da1dd367706f8661796f338
 Date: 2026-12-15
 Assessor: the owner session that built 0.2.0, scored from runs it executed on this tree
 Verdict: solid
@@ -18,7 +18,7 @@ Bar: this forge's own v0.1.2 release (tag at 8b1e9ae, CI and CodeQL green on tha
 | Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: usage errors from a real process exit 2 with empty stderr and `error`/`fix`/`next` (tested); a test file planted with a failing assert made `mhforge verify` exit 1 with the failure named; gh api open alerts dependabot 0, code-scanning 0, secret-scanning 0 |
 | Code and data health (structure, no dead or copied leftovers) | 4 | cmd: `verify` command-reference and version-mirror checks ok; the agent contract has one home (AGENTS.md), the duplicated block is gone from the skill; the release builder is standard library only |
 | Install, docs and packaging (a stranger can use it) | 4 | run: `Install.ps1 -SkipTests` exit 0, then `mhforge doctor` by name from another folder exit 0 with `skills.ok` true (both installed copies match source by content hash); `tools/build_release.py` builds the same zip twice, ships every documented runtime file including `forge_mcp.py` and no maintainer records (tested) |
-| Evidence (what was really run or seen, not assumed) | 4 | run: every line above was executed on this tree; CI on the new SHA and in-game behaviour were not (see below) |
+| Evidence (what was really run or seen, not assumed) | 4 | run: every line above was executed on this tree; release `v0.2.0` at e9786e0: ci (Windows, py3.12 and py3.14) and CodeQL (actions, python) green on that SHA, asset downloaded back and matched `SHA256SUMS`, a local rebuild gives the same sha256; in-game behaviour was not run (see below) |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -27,13 +27,11 @@ than the lowest score allows.
 
 ## Weakest points
 - No asset mod produced by this forge has been seen in game; every score rests on offline gates and the local install (PLAN P1, blocked on REFramework).
-- The 0.2.0 release asset has not been built from the tagged SHA or downloaded back yet; that is the release stage's job (`docs/RELEASE.md`).
 - `ref` default limit dropped from 40 to 25 and `facts` without words now lists one line per fact: an agent that relied on the old shapes must pass `--full` or words.
 
 ## Not checked
-- CI and CodeQL on 72ffddd (not pushed in this pass).
 - In-game behaviour of any forge-produced mod: the game crashes on its own with the current REFramework nightly.
 - Rise and World profiles (no install to measure).
 
 ## Next to raise the score
-- Release 0.2.0 by `docs/RELEASE.md` and record CI, CodeQL and the asset hash; then build one asset mod and see it in game.
+- Build one asset mod and see it in game (PLAN P1, once a REFramework nightly survives the current game build).
