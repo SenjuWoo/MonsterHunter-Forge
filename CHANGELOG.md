@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.0 - 2026-12-15
+
+Agent surface brought to the fleet standard.
+
+- `mhforge <command> --help` prints that command's description as JSON (same as `capabilities <command>`);
+  no command prints argparse text any more.
+- Usage errors carry `next`, the exact command to run next (`mhforge capabilities <command>`, or
+  `mhforge capabilities` for an unknown command). The unknown-command `fix` no longer ends in a dangling
+  `capabilities `.
+- JSON is compact (one line) when stdout is not a terminal, indented for a person at a console.
+- Bounded listings: `facts` without words lists one line per fact; `facts <words>` prints up to `--limit`
+  (12) matches in full; `ids --limit` (40), `ref --limit` now 25. `--full` on `facts`, `ref`, `ids`,
+  `conflicts` and `capabilities` returns everything. A test holds every default listing under 8 KB.
+- `doctor` reports installed skill copies (`~/.claude/skills`, `~/.agents/skills`) against the source by
+  content hash in a `skills` group with a fix; a missing agent folder is skipped, drift never changes the exit
+  code. A `--game-dir` or `MHFORGE_GAME_DIR` that names a folder without the game is a game-group warning
+  instead of ending the report.
+- One gate: `mhforge verify` runs the offline suite once; CI no longer runs it twice.
+- Release path documented in `docs/RELEASE.md`; asset is `monsterhunter-forge-<version>.zip` plus
+  `SHA256SUMS`, built reproducibly by `tools/build_release.py` without maintainer records. Tests check the
+  archive ships every documented runtime file (including `forge_mcp.py`) and that tracked text carries no
+  personal paths.
+- `AGENTS.md` is the one home of the agent contract (`CLAUDE.md` points at it); the duplicated contract block
+  left `AGENTS.md` and the skill.
+
 ## 0.1.2 - 2026-12-11
 
 AI-first contract: --json accepted on every command, capabilities and plan on every forge, an opt-in stdio MCP bridge (python forge_mcp.py: plan, capabilities, doctor, run), and an agent-contract test in the suite.
