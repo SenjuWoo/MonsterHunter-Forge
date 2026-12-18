@@ -16,9 +16,9 @@
 
 When a REFramework nightly survives the game build of 2026-12-03 (the game crashes about 70 s after start
 with nightly 01466, with or without forge files): `mhforge doctor` (no crash warning after a session), build one
-asset mod (a texture or armor preset) and take it to the "seen in game" tier. Next candidate: nightly 01473
-(carries the Wilds 1.43 startup-crash fix, REFramework #1916), untested here; `upstreams.json` holds the nightly
-row until a session on it is clean.
+asset mod (a texture or armor preset) and take it to the "seen in game" tier. Next candidate: nightly 01474
+(carries the 01473 Wilds 1.43 startup-crash fix, REFramework #1916, plus the #1902 IntegrityCheckBypass job
+fix), untested here; `upstreams.json` holds the nightly row at 01474 until a session on it is clean.
 
 ## Open limits
 

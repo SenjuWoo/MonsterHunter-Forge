@@ -17,8 +17,8 @@
       "tested": "nightly-01466-898a2848404dd38e103099e07f9bd23300672d5d",
       "adopt": "STATE.md",
       "note": "Build the forge was measured against (01466); the stable tag lags Wilds updates (data/facts.json).",
-      "hold": "Proving a nightly needs the game: swap dinput8.dll in the game folder (deployed by Vortex) and play a session past the 70 s crash seen with 01466 (PLAN P1). 01473 carries the Wilds 1.43 startup-crash fix (REFramework #1916) and the D3D12 Present deadlock fix, so it is the next candidate. Lifts after a Wilds session on 01473 or later with no crash, then mhforge doctor clean.",
-      "hold_at": "nightly-01473-c79beac7c6e7cc9b12c4931006fba33d731a5adf"
+      "hold": "Proving a nightly needs the game: swap dinput8.dll in the game folder (deployed by Vortex) and play a session past the 70 s crash seen with 01466 (PLAN P1). 01474 is the next candidate: it carries the 01473 fixes (Wilds 1.43 startup crash, REFramework #1916; D3D12 Present deadlock) plus an IntegrityCheckBypass job-function fix (#1902) and a ManagedFrame validation retry (reframework#106). Lifts after a Wilds session on 01474 or later with no crash, then mhforge doctor clean.",
+      "hold_at": "nightly-01474-19a0010086fe5a9d03288cfa69e88e1ccfe96ef5"
     },
     {
       "id": "re-mesh-editor",
