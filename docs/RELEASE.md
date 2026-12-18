@@ -21,7 +21,7 @@ package.
 6. Publish: `gh release create vX.Y.Z dist/monsterhunter-forge-X.Y.Z.zip dist/SHA256SUMS --title "Monster Hunter Forge X.Y.Z" --notes-file dist/RELEASE-NOTES.md`.
    Download both assets back (`gh release download vX.Y.Z -D <empty temp folder>`) and check the zip against
    `SHA256SUMS`. Never `--clobber` a published asset; a mistake gets a new patch version.
-7. Install on this PC: `powershell -NoProfile -File Install.ps1 -SkipTests` from the checkout (skill copies and
+7. Install on this PC: `powershell -NoProfile -ExecutionPolicy Bypass -File Install.ps1 -SkipTests` from the checkout (skill copies and
    PATH), then `mhforge doctor`: `groups.skills.ok` is true (installed skill matches source by content hash) and
    `mhforge --version` prints X.Y.Z.
 8. Record the release in `STATE.md` (last known-good: version, tag SHA, asset sha256) and keep `dist/` to the

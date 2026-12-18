@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 - 2026-12-18
+
+Install command that runs under the Windows default execution policy.
+
+- The install command in `README.md` and `docs/RELEASE.md` is now
+  `powershell -NoProfile -ExecutionPolicy Bypass -File ...\Install.ps1`. The old form failed with "running
+  scripts is disabled on this system" where the policy is Restricted (the Windows PowerShell default) or where a
+  downloaded zip's script is blocked. The bypass applies to that one process; the policy is not changed.
+- `mhforge doctor`'s skill-drift fix carries the same `-ExecutionPolicy Bypass`.
+
 ## 0.2.1 - 2026-12-18
 
 Learning loop in the agent contract.

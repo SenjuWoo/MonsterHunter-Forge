@@ -52,7 +52,7 @@ def _skills():
     out = {"ok": all(c["state"] == "current" for c in copies), "source_sha256": want[:16], "copies": copies}
     if not out["ok"]:
         out["warning"] = "an installed skill copy differs from this checkout's skills/monsterhunter-forge"
-        out["fix"] = "powershell -NoProfile -File \"%s\" -SkipTests" % os.path.join(ROOT, "Install.ps1")
+        out["fix"] = "powershell -NoProfile -ExecutionPolicy Bypass -File \"%s\" -SkipTests" % os.path.join(ROOT, "Install.ps1")
     return out
 
 

@@ -754,6 +754,7 @@ class AgentSurfaceTests(Base):
             self.assertEqual({c["agent"]: c["state"] for c in sk["copies"]}, {"claude": "current", "agents": "missing"})
             self.assertFalse(sk["ok"])
             self.assertIn("Install.ps1", sk["fix"])
+            self.assertIn("-ExecutionPolicy Bypass", sk["fix"])  # runs where the policy blocks unsigned scripts
             shutil.copytree(claude, os.path.join(home, ".agents", "skills", "monsterhunter-forge"))
             self.assertTrue(run("doctor")[1]["groups"]["skills"]["ok"])
             with open(os.path.join(claude, "SKILL.md"), "ab") as f:

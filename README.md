@@ -20,8 +20,11 @@ git clone https://github.com/SenjuWoo/MonsterHunter-Forge
 ```
 
 ```powershell
-.\MonsterHunter-Forge\Install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\MonsterHunter-Forge\Install.ps1
 ```
+
+`-ExecutionPolicy Bypass` applies to that one PowerShell process only; it lets the unsigned installer run on a PC
+whose policy blocks scripts (the Windows default) without changing the policy.
 
 The installer runs the offline tests, copies the agent skill into existing agent skill folders, puts `mhforge`
 on PATH and runs `mhforge doctor`. Without it, `mhforge.cmd` in the checkout works as is.
