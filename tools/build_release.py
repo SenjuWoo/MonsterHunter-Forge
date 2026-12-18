@@ -23,7 +23,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "monsterhunter-forge"
 # Maintainer records and repository plumbing: they stay in Git, not in what a user installs.
-MAINTAINER_ONLY = ("STATE.md", "PLAN.md", "QUALITY.md", "WORKSPACE_OWNERSHIP.md", ".gitignore", ".gitattributes", ".github/")
+MAINTAINER_ONLY = ("STATE.md", "PLAN.md", "QUALITY.md", "WORKSPACE_OWNERSHIP.md", "upstreams.json", ".gitignore", ".gitattributes", ".github/")
 
 
 def git(*args):

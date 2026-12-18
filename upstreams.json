@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "owner": "monsterhunter-forge",
+  "upstreams": [
+    {
+      "id": "reframework",
+      "kind": "github-release",
+      "source": "praydog/REFramework",
+      "tested": "v1.5.9.1",
+      "adopt": "data/tools.json",
+      "note": "Stable tag; the nightly build is tracked as reframework-nightly."
+    },
+    {
+      "id": "reframework-nightly",
+      "kind": "github-release",
+      "source": "praydog/REFramework-nightly",
+      "tested": "nightly-01466-898a2848404dd38e103099e07f9bd23300672d5d",
+      "adopt": "STATE.md",
+      "note": "Build the forge was measured against (01466); the stable tag lags Wilds updates (data/facts.json)."
+    },
+    {
+      "id": "re-mesh-editor",
+      "kind": "github-commit",
+      "source": "NSACloud/RE-Mesh-Editor",
+      "tested": "6570de81e33691d13b0fc2c9439e868fd034dc56",
+      "adopt": "data/tools.json",
+      "note": "Pinned as V0.66 in tools.json; the repo has no releases and is archived (HEAD 622daa75 End Of Support)."
+    },
+    {
+      "id": "tex-chopper",
+      "kind": "github-release",
+      "source": "AsteriskAmpersand/MHWs_Tex_Chopper",
+      "tested": "1.1.0",
+      "adopt": "data/tools.json"
+    },
+    {
+      "id": "ree-pak-gui",
+      "kind": "github-release",
+      "source": "eigeen/ree-pak-gui",
+      "tested": "0.6.0",
+      "adopt": "data/tools.json"
+    },
+    {
+      "id": "content-editor",
+      "kind": "github-release",
+      "source": "kagenocookie/REE-Content-Editor",
+      "tested": "0.8.2",
+      "adopt": "data/tools.json"
+    },
+    {
+      "id": "reasy",
+      "kind": "github-release",
+      "source": "seifhassine/REasy",
+      "tested": "0.8.0",
+      "adopt": "data/tools.json"
+    },
+    {
+      "id": "remsg",
+      "kind": "github-release",
+      "source": "dtlnor/REMSG_Converter",
+      "tested": "2.0.1",
+      "adopt": "data/tools.json"
+    },
+    {
+      "id": "fluffy",
+      "kind": "manual",
+      "source": "https://www.nexusmods.com/monsterhunterwilds/mods/818",
+      "tested": "3.084",
+      "adopt": "data/tools.json",
+      "note": "Version seen locally, recorded in the tools.json version field."
+    },
+    {
+      "id": "blender",
+      "kind": "manual",
+      "source": "https://www.blender.org/download/",
+      "tested": "4.3.2 to 5.0",
+      "adopt": "data/tools.json",
+      "note": "Range supported by RE Mesh Editor, recorded in the tools.json version field."
+    },
+    {
+      "id": "path-list",
+      "kind": "manual",
+      "source": "https://github.com/Ekey/REE.PAK.Tool/blob/main/Projects/MHWs_STM_Release.list",
+      "tested": "unpinned",
+      "adopt": "data/tools.json",
+      "note": "Path list tracks game updates; no version is pinned."
+    },
+    {
+      "id": "monster-hunter-wilds",
+      "kind": "manual",
+      "source": "https://store.steampowered.com/app/2246340",
+      "tested": "Steam build 26623353",
+      "adopt": "data/games.json",
+      "note": "Build measured against, recorded in games.json support_note (REFramework TDB 81)."
+    },
+    {
+      "id": "re-chain-editor",
+      "kind": "manual",
+      "source": "https://github.com/NSACloud/RE-Chain-Editor",
+      "tested": "unpinned",
+      "adopt": "data/tools.json",
+      "note": "Blender add-on, no version in the tree; repository archived, no releases."
+    },
+    {
+      "id": "reframework-d2d",
+      "kind": "manual",
+      "source": "https://github.com/cursey/reframework-d2d",
+      "tested": "unpinned",
+      "adopt": "data/tools.json",
+      "note": "Optional Direct2D overlay plugin; no version in the tree."
+    },
+    {
+      "id": "rsz-template",
+      "kind": "manual",
+      "source": "https://github.com/dtlnor/RE_RSZ",
+      "tested": "MHWilds branch",
+      "adopt": "data/tools.json",
+      "note": "Branch pin, not a release."
+    }
+  ]
+}
