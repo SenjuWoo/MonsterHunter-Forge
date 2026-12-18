@@ -50,7 +50,7 @@ One limit: adult presets refuse a subject who is a child character (Nata). Nothi
 tier: `measured` (read from real files by the maintainer), `observed` (counted across installed mods),
 `source` (stated by a linked primary source), `unverified`. Do not present `observed` or `unverified` as
 certain; test first. When the installed game disagrees with a fact, the game is right: `mhforge doctor` reports
-suffix drift (after `mhforge index`), and a `lesson-inbox/` entry tells the maintainer.
+suffix drift (after `mhforge index`); tell the maintainer as in Learning loop.
 
 ## Hard edges
 
@@ -63,9 +63,17 @@ suffix drift (after `mhforge index`), and a `lesson-inbox/` entry tells the main
 - Lint warns, it does not prove a script runs. The log does.
 - Rise and World profiles are `unverified`.
 
+## Learning loop
+
+Anything you learn that the next agent should not have to rediscover goes to the owner of that tool, forge or
+skill, this forge included, with the bundle's `lesson.py drop <owner>`. A defect is one such finding, not the
+limit.
+
 ## Maintaining the forge (from the Git checkout)
 
-- Read `STATE.md`, `PLAN.md`, `DECISIONS.md` and `lesson-inbox/` first.
+- Read `STATE.md`, `PLAN.md`, `DECISIONS.md` and `lesson-inbox/` first. Take each lesson on its merits: reproduce
+  and fix a defect (with a test where the change needs one), apply anything else that holds, or reject it with a
+  reason; close it with `lesson.py done <file> --into "<commit or file>"` (or `--into "rejected: <reason>"`).
 - Facts live in `data/*.json` with provenance, never hard-coded in Python. A new preset is data plus, when
   needed, a template; it must be reachable from a route (`verify` checks).
 - Gate: `mhforge verify` (it runs the offline suite once, `tests/test_agent_contract.py` included);

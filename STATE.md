@@ -2,7 +2,7 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.2.0
+- Current version: 0.2.1
 - Last known-good release: 0.2.0, tag `v0.2.0` at `e9786e0`, CI (Windows, Python 3.12 and 3.14) and CodeQL
   green on that SHA, open alerts 0, asset `monsterhunter-forge-0.2.0.zip` sha256
   `bc8c08c87408531db120e31511e949ef94cf96966e37522599c2417fdf299ff6` (downloaded back and matched, a local

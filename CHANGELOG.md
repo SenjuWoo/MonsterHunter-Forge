@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 - 2026-12-18
+
+Learning loop in the agent contract.
+
+- `AGENTS.md` gains a Learning loop section: anything an agent learns that the next agent should not have to
+  rediscover goes to the owner of that tool, forge or skill (this forge included) with `lesson.py drop`, not
+  only defects. The maintainer section says how to take each `lesson-inbox/` entry on its merits and close it.
+
 ## 0.2.0 - 2026-12-15
 
 Agent surface brought to the fleet standard.
