@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.2.0
-Commit: c9fce2b61b24
-Date: 2026-12-15
-Assessor: the owner session that built 0.2.0, scored from runs it executed on this tree
+Version: 0.2.1
+Commit: 8ea3c86d4473
+Date: 2026-12-18
+Assessor: claude-opus-5-5; 0.2.1 changes AGENTS.md only (learning loop): `mhforge verify` exit 0 on 8ea3c86 (all 7 checks, 26 combinations, suite OK), ci and CodeQL green on that SHA, open alerts 0/0/0; the 0.2.0 scores carry over
 Verdict: solid
 Bar: this forge's own v0.1.2 release (tag at 8b1e9ae, CI and CodeQL green on that SHA, source zip published)
 
