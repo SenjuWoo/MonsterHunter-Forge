@@ -14,7 +14,7 @@ Bar: this forge's own v0.2.2 release
 | Dimension | Score | Evidence |
 |---|---|---|
 | Works as asked (every requested feature, end to end) | 4 | cmd: `mhforge verify` exit 0, all 7 checks ok, 26 preset/option combinations scaffolded, validated and packaged twice; run: a scratch overlay mod with a quoted name went from `plan` to a built zip |
-| Output quality (look, feel, sound, craft against the bar) | 4 | compare: 37 everyday requests before and after 0.3.0: 13 that fell to the free route or the wrong preset now reach the right one (19 pinned by a test); `mhforge api` answers from REFramework's source under 8 KB |
+| Output quality (look, feel, sound, craft against the bar) | 4 | compare: 39 everyday requests before and after 0.3.0: 15 that fell to the free route or a less fitting preset now reach a better one (20 requests are pinned by a test); `mhforge api` answers from REFramework's source under 8 KB |
 | Robustness (errors, edge cases, bad input, other mods/apps) | 4 | compare: the 0.2.2 lint list against REFramework at d8f215ac: 12 imgui calls it accepted do not exist, 70+ real ones were missing; now generated from that source and tested; usage errors stay one JSON envelope with exit 2 (tested) |
 | Code and data health (structure, no dead or copied leftovers) | 4 | cmd: `verify` data, template, mirror and command-reference checks ok; three tests that ran the gate's own checks a second time are gone |
 | Install, docs and packaging (a stranger can use it) | 4 | run (0.2.2): the README install command under a Restricted policy, `Install.ps1` and doctor; run (0.3.0): the release-archive test builds the zip twice with one hash and finds every documented file |
