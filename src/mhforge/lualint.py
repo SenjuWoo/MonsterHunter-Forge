@@ -4,6 +4,7 @@ Errors (the script cannot load): unbalanced blocks or brackets, a syntax error r
 StyLua is on PATH. Warnings (worth a look, never a failure): a call to a member the forge's API list does not
 know, an API REFramework removed, a per-frame callback without pcall.
 """
+import difflib
 import re
 import shutil
 import subprocess
@@ -95,7 +96,9 @@ def lint(code, name="script.lua", use_parser=True):
             shadow = re.search(r"\blocal\s+(?:[\w, ]*\b)?%s\b" % t, clean)
             if not shadow:
                 seen.add((t, member))
-                warnings.append({"line": _line(clean, m.start()), "message": "%s.%s is not in the forge's REFramework API list: check the spelling in the REFramework book" % (t, member)})
+                near = difflib.get_close_matches(member, tables[t], 3, 0.6)
+                warnings.append({"line": _line(clean, m.start()), "message": "REFramework registers no %s.%s: calling it is a runtime error%s" % (
+                    t, member, "; close names: " + ", ".join(near) if near else " (mhforge api %s lists what exists)" % t)})
     for bad, why in api.get("removed", {}).items():
         m = re.search(r"(?<![\w.])%s\b" % re.escape(bad), clean)
         if m:

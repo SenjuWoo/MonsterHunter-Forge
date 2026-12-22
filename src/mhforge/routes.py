@@ -9,7 +9,7 @@ from .core import ROOT, data
 def _score(text, words):
     hits, score = [], 0
     for w in words:
-        if re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w.lower()), text):
+        if re.search(r"(?<![a-z0-9])%s(?:s)?(?![a-z0-9])" % re.escape(w.lower()), text):
             hits.append(w)
             score += 2 if (" " in w or "." in w) else 1
     return score, hits

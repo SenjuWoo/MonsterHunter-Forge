@@ -33,7 +33,7 @@ mhforge uninstall <project>
 ```
 
 Find real paths and ids in the mods already on the machine: `mhforge index`, `mhforge ref <words>`,
-`mhforge ids`, `mhforge inspect <archive>`.
+`mhforge ids`, `mhforge inspect <archive>`. For Lua, `mhforge api <table|object>` lists the calls REFramework really has.
 
 ## Rules
 

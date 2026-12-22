@@ -2,7 +2,7 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.2.2
+- Current version: 0.3.0 (prepared locally, not released)
 - Last known-good release: 0.2.2, tag `v0.2.2` at `1873f0a`, CI (Windows, Python 3.12 and 3.14) and CodeQL
   green on that SHA, open alerts 0/0/0, asset `monsterhunter-forge-0.2.2.zip` sha256
   `70700f1f15bcca21976b4432588df76e3c17da57e49b9d9c6bc51266096d6932` (downloaded back and matched
@@ -14,11 +14,11 @@
 
 ## Next action
 
-When a REFramework nightly survives the game build of 2026-12-03 (the game crashes about 70 s after start
-with nightly 01466, with or without forge files): `mhforge doctor` (no crash warning after a session), build one
-asset mod (a texture or armor preset) and take it to the "seen in game" tier. Next candidate: nightly 01474
-(carries the 01473 Wilds 1.43 startup-crash fix, REFramework #1916, plus the #1902 IntegrityCheckBypass job
-fix), untested here; `upstreams.json` holds the nightly row at 01474 until a session on it is clean.
+Release 0.3.0 (`docs/RELEASE.md` from step 3). Then PLAN P1, which needs a game session: swap in REFramework
+nightly 01480 (or later), play past the 70 s crash seen with 01466, `mhforge doctor` with no crash warning, then
+take one texture or armor mod to the "seen in game" tier. 01473 carries the Wilds 1.43 startup-crash fix
+(REFramework #1916); 01475 to 01480 change only the C# API, OpenXR and tests, and the Lua API is the same in 01466
+and 01480.
 
 ## Open limits
 

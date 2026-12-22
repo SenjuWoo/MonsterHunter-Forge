@@ -103,9 +103,12 @@ def render_template(text, variables, opts):
                 continue
             line = rest
         out.append(line)
+    for i, line in enumerate(out):  # values land in Lua string literals (escaped) or comments (as typed): keep them one inert line
+        for k, v in variables.items():
+            v = str(v).replace("\r", " ").replace("\n", " ")
+            line = line.replace("{{%s}}" % k, v if line.startswith("--") else v.replace("\\", "\\\\").replace('"', '\\"'))
+        out[i] = line
     text = "\n".join(out)
-    for k, v in variables.items():  # values land inside Lua string literals and comments: keep them one inert line
-        text = text.replace("{{%s}}" % k, str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\r", " ").replace("\n", " "))
     left = re.search(r"\{\{[A-Z_]+\}\}", text)
     if left:
         raise CliError("template placeholder not filled: %s" % left.group(), FAIL)
@@ -146,7 +149,7 @@ def _slot(path, kind, note=""):
 def _build_script(p, name, pid, vals, prof, dest, version):
     with open(os.path.join(TEMPLATES, *p["template"].split("/")), encoding="utf-8") as f:
         tpl = f.read()
-    variables = {"TITLE": name.replace('"', "'"), "ID": pid, "VERSION": version, "GAME": prof["title"],
+    variables = {"TITLE": name, "ID": pid, "VERSION": version, "GAME": prof["title"],
                  "BY": (" by " + vals["author"]) if vals.get("author") else "",
                  "TYPE": vals.get("type", ""), "METHOD": vals.get("method", ""),
                  "SINGLETON": vals.get("singleton", ""), "INTERVAL": max(1, int(vals.get("interval", 60) or 60))}

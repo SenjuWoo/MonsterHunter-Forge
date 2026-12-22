@@ -7,4 +7,5 @@ keeps its own licence and is never redistributed here. StyLua is used only when 
 
 File-format knowledge was cross-checked against the open-source ree-pak-rs project (MIT,
 https://github.com/eigeen/ree-pak-rs) and the REFramework documentation (https://cursey.github.io/reframework-book/).
-No code was copied.
+`data/lua-api.json` lists the names REFramework and reframework-d2d (both MIT) register for Lua, read from their
+source. No code was copied.

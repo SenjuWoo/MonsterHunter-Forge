@@ -190,10 +190,19 @@ class LintTests(Base):
         self.assertIn("io.popen", msgs)
         self.assertIn("pcall", msgs)
 
-    def test_templates_have_no_warnings_in_any_option_combination(self):
-        rows, built = verify.scaffold_checks(self.tmp)
-        self.assertEqual(rows, [])
-        self.assertGreaterEqual(built, 20)
+    def test_calls_reframework_never_registered_warn_with_the_real_name(self):
+        msgs = [w["message"] for w in self.lint("imgui.selectable('a')\nimgui.combo_box('a')\nos.remove('x')\nimgui.get_window_draw_list()\n")["warnings"]]
+        self.assertEqual(len(msgs), 3, msgs)
+        self.assertIn("close names: combo", " ".join(msgs))
+
+    def test_api_command_lists_real_members(self):
+        code, out = run("api", "remanagedobject")
+        self.assertEqual((code, out["name"], out["kind"]), (OK, "REManagedObject", "object"))
+        self.assertLessEqual({"call", "get_field", "set_field", "get_type_definition", "add_ref"}, set(out["members"]))
+        self.assertIn({"in": "sdk", "name": "hook_vtable"}, run("api", "--find", "vtable")[1]["hits"])
+        self.assertIn("F5", " ".join(run("api", "imgui.ImGuiKey")[1]["members"]))
+        code, out = run("api", "nope")
+        self.assertEqual((code, out["next"]), (USAGE, "mhforge capabilities api"))
 
 
 class ProjectTests(Base):
@@ -259,8 +268,16 @@ class ProjectTests(Base):
     def test_routes_cover_ordinary_requests(self):
         for text, want in (("show monster hp on screen", "lua-overlay"), ("double the damage of my hammer", "lua-hook"),
                            ("recolor the rathalos armor textures", "texture-replace"), ("replace the great sword model", "weapon-replace"),
-                           ("change drop table item data", "data-edit"), ("seikret skin", "companion-skin")):
-            self.assertEqual(routes.plan(text)["preset"]["id"], want, text)
+                           ("change drop table item data", "data-edit"), ("seikret skin", "companion-skin"),
+                           ("unlock all layered armor", "lua-script"), ("edit armor skills", "data-edit"), ("new quest with two rathalos", "data-edit"),
+                           ("make layered armor see through", "texture-replace"), ("increase item pouch size", "lua-data-tweak"),
+                           ("make monsters have more health", "lua-hook"), ("show part breakage hp", "lua-overlay"), ("transmog weapons", "weapon-replace"),
+                           ("remove depth of field", "lua-script"), ("reshade preset", "generic"), ("futa hunter", "armor-revealing"),
+                           ("make my palico a cat girl", "companion-skin"), ("change character voice", "generic")):
+            r = routes.plan(text)
+            self.assertEqual(r["preset"]["id"], want, text)
+            self.assertFalse([s for s in r["steps"] if "presets <id>" in s], text)
+        self.assertEqual(routes.plan("my mod stopped loading after the update")["route"], "inspect")
         r = routes.plan("zzz qqq")
         self.assertEqual(r["route"], "free")
         self.assertTrue(r["confidence"].startswith("none"))
@@ -593,11 +610,14 @@ class DeployTests(Base):
                      ("new", "N", "--preset", "lua-script", "--dir", self.path("n2"), "--no-git", "--version", "1.x"),
                      ("new", "N", "--preset", "lua-hook", "--dir", self.path("n3"), "--no-git", "--set", "type=a\nb")):
             self.assertEqual(run(*args)[0], USAGE, args)
-        code, out = run("new", "Q", "--preset", "lua-hook", "--dir", self.path("q"), "--no-git", "--set", 'type=app.X"; os.exit() --')
+        code, out = run("new", 'Q "x"', "--preset", "lua-hook", "--dir", self.path("q"), "--no-git", "--set", 'type=app.X"; os.exit() --')
         self.assertEqual(code, OK)
         self.assertEqual(run("lint", self.path("q"))[0], OK)  # the quote is escaped inside the string literal
         with open(glob.glob(self.path("q", "options", "*", "reframework", "autorun", "*.lua"))[0], encoding="utf-8") as f:
-            self.assertIn('app.X\\"; os.exit() --', f.read())
+            text = f.read()
+        self.assertIn('local TYPE_NAME = "app.X\\"; os.exit() --"', text)
+        self.assertTrue(text.startswith('-- Q "x" 1.0.0'), text[:40])
+        self.assertIn('Hooks app.X"; os.exit() --.', text.splitlines()[1])  # a comment shows it as typed
 
     def test_routes_combine_a_named_npc_with_an_adult_word(self):
         for text, want in (("swimsuit for Olivia", "npc-nude"), ("lingerie outfit for Gemma", "npc-nude"),
@@ -688,7 +708,7 @@ class AgentSurfaceTests(Base):
         self.fake_index()
         with mock.patch("mhforge.game.running", return_value=False):
             listings = [("capabilities",), ("capabilities", "--examples"), ("facts",), ("facts", "tex"), ("presets",),
-                        ("tools",), ("plan", "nude armor with jiggle physics"), ("ref", "ch03"), ("ids",), ("conflicts",),
+                        ("tools",), ("api",), ("api", "imgui"), ("api", "imgui.ImGuiKey"), ("plan", "nude armor with jiggle physics"), ("ref", "ch03"), ("ids",), ("conflicts",),
                         ("doctor", "--game-dir", self.fake_game())]
             for argv in listings:
                 code, raw = run_bytes(*argv)
@@ -782,17 +802,6 @@ class AgentSurfaceTests(Base):
                 named = set(re.findall(r"(?:`|^)mhforge ([a-z][a-z-]*)", f.read(), re.M))  # inline code and code-block lines
             self.assertTrue(named, doc)
             self.assertFalse(named - set(subs), doc)
-
-
-class GateTests(Base):
-    def test_gate_tables_are_consistent(self):
-        self.assertEqual(verify._data_checks(), [])
-        self.assertEqual(verify._lua_templates(), [])
-        self.assertEqual(verify._pak_checks(self.tmp), [])
-
-    def test_version_mirrors_and_command_reference(self):
-        self.assertEqual(verify._version_mirrors(), [])
-        self.assertEqual(verify._docs(), [])
 
 
 if __name__ == "__main__":

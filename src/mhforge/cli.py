@@ -216,6 +216,27 @@ def cmd_facts(a):
     return {"ok": True, **r}, OK
 
 
+def cmd_api(a):
+    api = data("lua-api")
+    groups = {**api["tables"], **api["objects"], **api["enums"]}
+    names = {n.lower(): n for n in groups}
+    if a.find:
+        want = a.find.lower()
+        hits = [{"in": g, "name": m} for g, members in groups.items() for m in members if want in m.lower()]
+        return {"ok": True, "find": a.find, "count": len(hits), "hits": hits[:a.limit], "truncated": max(0, len(hits) - a.limit)}, OK
+    if a.name:
+        g = names.get(a.name.lower())
+        if g is None:
+            near = [n for n in groups if a.name.lower() in n.lower()]
+            raise CliError("REFramework's Lua API has no table, object or enum named %s" % a.name, USAGE,
+                           fix="mhforge api %s" % near[0] if near else "mhforge api --find %s" % a.name)
+        kind = "table" if g in api["tables"] else "object" if g in api["objects"] else "enum"
+        return {"ok": True, "name": g, "kind": kind, "members": groups[g], "source": api["source"]["reframework-d2d" if g.startswith("d2d") else "reframework"]}, OK
+    return {"ok": True, **{k: {g: len(m) for g, m in api[k].items()} for k in ("tables", "objects", "enums")},
+            "constructors": api["constructors"], "removed": api["removed"], "source": api["source"],
+            "next": "mhforge api <name>   (its members), or mhforge api --find <word>"}, OK
+
+
 def cmd_presets(a):
     from . import project
     if a.id:
@@ -589,7 +610,7 @@ def cmd_capabilities(a):
 
 EXAMPLES = {
     "doctor": "mhforge doctor", "plan": "mhforge plan \"revealing version of the Bale armor with jiggle physics\"",
-    "capabilities": "mhforge capabilities package", "facts": "mhforge facts pak", "tools": "mhforge tools",
+    "capabilities": "mhforge capabilities package", "facts": "mhforge facts pak", "api": "mhforge api REManagedObject", "tools": "mhforge tools",
     "presets": "mhforge presets armor-replace", "new": "mhforge new \"Quick Carve\" --preset lua-hook --set type=app.GUIManager --set method=lateUpdateApp",
     "slots": "mhforge slots .", "option": "mhforge option . \"My Mod - Red\" --addon-for main", "slot": "mhforge slot . main Art/Model/Character/ch03/034/001/2/tex/a_ALBD.tex",
     "set": "mhforge set . author=Me packing=pak", "lint": "mhforge lint .", "validate": "mhforge validate .", "package": "mhforge package .",
@@ -628,6 +649,10 @@ def build_parser():
     sp.add_argument("query", nargs="*", help="words to search for (without words: one line per fact)")
     sp.add_argument("--limit", type=int, default=12, help="most matching facts to print in full")
     sp.add_argument("--full", action="store_true", help="every fact in full")
+    sp = add("api", cmd_api, "REFramework's Lua API, read from its source: which members a table, object or enum really has.")
+    sp.add_argument("name", nargs="?", help="table, object or enum, e.g. sdk, imgui, REManagedObject, RETypeDefinition, imgui.ImGuiKey")
+    sp.add_argument("--find", help="search every member name for this text")
+    sp.add_argument("--limit", type=int, default=40, help="most --find hits to print")
     add("tools", cmd_tools, "External tools the routes use, what each is for and which are on this machine.")
     sp = add("presets", cmd_presets, "List the mod presets, or show one preset's options and steps.")
     sp.add_argument("id", nargs="?", help="preset id")

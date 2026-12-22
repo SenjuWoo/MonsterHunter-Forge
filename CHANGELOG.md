@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 - 2026-12-22
+
+The Lua API as REFramework really registers it, and routing that understands more requests.
+
+- New `mhforge api [name]`: the members of every Lua table, object and enum (`sdk`, `imgui`, `REManagedObject`,
+  `RETypeDefinition`, `imgui.ImGuiKey` ...), and `--find <word>` across all of them. The list is generated from
+  REFramework's and reframework-d2d's source by `tools/gen_lua_api.py`, not collected from other scripts.
+- `mhforge lint` no longer accepts 12 imgui calls REFramework never registers (`selectable`, `radio_button`,
+  `combo_box`, `dummy`, `is_window_hovered` ...), which stop a script at run time. The warning names the close
+  real calls. Calls it wrongly flagged before (window and foreground draw lists, `imnodes`, `imguizmo`,
+  `reframework:save_config`, `d2d.outline_ring` ...) pass, and the removed `os` functions are reported.
+- `mhforge plan` routes requests it used to miss or misread: unlocking layered armor, armor skills, new quests,
+  pouch size, monster health, part and capture overlays, transmog, see-through armor, photo mode, broken mods
+  after an update. Plurals match. The steps no longer contain a command with an unfilled `<id>`.
+- A name or type with quotes appears as typed in the generated script's header comment.
+
 ## 0.2.2 - 2026-12-18
 
 Install command that runs under the Windows default execution policy.

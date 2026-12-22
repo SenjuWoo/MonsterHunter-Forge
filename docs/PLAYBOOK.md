@@ -38,11 +38,13 @@ Presets: `lua-script`, `lua-hook`, `lua-overlay`, `lua-data-tweak`.
 
 1. Find the type, method or field in the REFramework menu: DeveloperTools > ObjectExplorer.
 2. `mhforge new "Fast Carve" --preset lua-hook --set type=<Type> --set method=<method> --set mode=replace-return`
-3. Edit the generated file in `options/main/reframework/autorun/`. The template already has the settings panel,
+3. `mhforge api sdk`, `mhforge api REManagedObject`, `mhforge api --find <word>`: the calls that exist, read from
+   REFramework's source. Many imgui calls known from C++ (`selectable`, `radio_button`, `dummy`) are not registered.
+4. Edit the generated file in `options/main/reframework/autorun/`. The template already has the settings panel,
    config load and save, and `pcall` around per-frame code.
-4. `mhforge lint <project>`: syntax errors fail, unknown API names warn.
-5. `mhforge install <project> --scripts`, then start the game or use ScriptRunner > Reset Scripts.
-6. `mhforge log --script <id>`: `script.ran: true` means REFramework ran it; `script.verdict` and `script.lines` carry any errors.
+5. `mhforge lint <project>`: syntax errors fail, a call REFramework never registered warns with the close names.
+6. `mhforge install <project> --scripts`, then start the game or use ScriptRunner > Reset Scripts.
+7. `mhforge log --script <id>`: `script.ran: true` means REFramework ran it; `script.verdict` and `script.lines` carry any errors.
 
 Hook shape: `sdk.hook(method, pre, post)`. `pre(args)` returns `sdk.PreHookResult.CALL_ORIGINAL` or
 `SKIP_ORIGINAL`; `post(retval)` returns the value to use. Convert arguments with `sdk.to_managed_object`,

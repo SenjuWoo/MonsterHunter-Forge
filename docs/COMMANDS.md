@@ -62,6 +62,22 @@ mhforge facts [-h] [--game GAME] [--game-dir GAME_DIR] [--limit LIMIT] [--full] 
 
 Example: `mhforge facts pak`
 
+## api
+
+REFramework's Lua API, read from its source: which members a table, object or enum really has.
+
+```
+mhforge api [-h] [--game GAME] [--game-dir GAME_DIR] [--find FIND] [--limit LIMIT] [name]
+```
+
+| Argument | Meaning |
+|---|---|
+| `name` | table, object or enum, e.g. sdk, imgui, REManagedObject, RETypeDefinition, imgui.ImGuiKey |
+| `--find` | search every member name for this text |
+| `--limit` | most --find hits to print |
+
+Example: `mhforge api REManagedObject`
+
 ## tools
 
 External tools the routes use, what each is for and which are on this machine.

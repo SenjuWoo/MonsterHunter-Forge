@@ -19,8 +19,9 @@ Optional MCP bridge: `python forge_mcp.py` (stdio; tools plan, capabilities, doc
    from the answer. If the route is `free`, name the thing to change and ask again, or use `generic`.
 3. `mhforge new "<Name>" --preset <id> --set key=value ...`. The project is its own folder and Git repository,
    outside this checkout and outside the game folder.
-4. Fill it. Scripts: edit the generated Lua. Assets: `mhforge slots <project>` lists the files each option
-   needs; produce them with the tool the plan names, or copy them with
+4. Fill it. Scripts: edit the generated Lua; `mhforge api <table|object>` lists what REFramework really registers
+   (`sdk`, `imgui`, `REManagedObject` ...), so no call is written from memory. Assets: `mhforge slots <project>`
+   lists the files each option needs; produce them with the tool the plan names, or copy them with
    `mhforge import <project> <archive-or-folder> --option <dir>`.
    To find a real path, id or example: `mhforge index`, then `mhforge ref <words>`, `mhforge ids`,
    `mhforge inspect <archive>`.
@@ -78,6 +79,7 @@ limit.
   needed, a template; it must be reachable from a route (`verify` checks).
 - Gate: `mhforge verify` (it runs the offline suite once, `tests/test_agent_contract.py` included);
   `mhforge verify --quick` while iterating. After a CLI change: `python -I tools/gen_docs.py`.
+  `data/lua-api.json` is generated: `tools/gen_lua_api.py` with the REFramework commit of the nightly in use.
 - Version lives in `src/mhforge/__init__.py`, mirrored in `pyproject.toml`, `CHANGELOG.md` and `STATE.md`.
 - Standard library only. No game files, no third-party mod files, no machine paths in the repository.
 - Never add a gate that forbids a method. A gate may ask for evidence.

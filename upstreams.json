@@ -17,8 +17,8 @@
       "tested": "nightly-01466-898a2848404dd38e103099e07f9bd23300672d5d",
       "adopt": "STATE.md",
       "note": "Build the forge was measured against (01466); the stable tag lags Wilds updates (data/facts.json).",
-      "hold": "Proving a nightly needs the game: swap dinput8.dll in the game folder (deployed by Vortex) and play a session past the 70 s crash seen with 01466 (PLAN P1). 01474 is the next candidate: it carries the 01473 fixes (Wilds 1.43 startup crash, REFramework #1916; D3D12 Present deadlock) plus an IntegrityCheckBypass job-function fix (#1902) and a ManagedFrame validation retry (reframework#106). Lifts after a Wilds session on 01474 or later with no crash, then mhforge doctor clean.",
-      "hold_at": "nightly-01474-19a0010086fe5a9d03288cfa69e88e1ccfe96ef5"
+      "hold": "Proving a nightly needs the game: swap dinput8.dll in the game folder (deployed by Vortex) and play a session past the 70 s crash seen with 01466 (PLAN P1). Reviewed to 01480 on 2026-12-22: 01473 has the Wilds 1.43 startup-crash fix (REFramework #1916), 01474 the IntegrityCheckBypass job fix (#1902), 01475 to 01480 only C# API, OpenXR and test changes; the registered Lua names are the same as in 01466. Lifts after a Wilds session on 01480 or later with no crash and a clean mhforge doctor; then regenerate data/lua-api.json with tools/gen_lua_api.py.",
+      "hold_at": "nightly-01480-d8f215acbb7c69edfe959a8c60730f6910b12e52"
     },
     {
       "id": "re-mesh-editor",
