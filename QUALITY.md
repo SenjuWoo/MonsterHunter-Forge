@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.3.0
-Commit: pending
+Commit: b1e0b56fdd17
 Date: 2026-12-22
 Assessor: claude-opus-5-6
 Verdict: solid
