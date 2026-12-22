@@ -2,11 +2,11 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.3.0 (prepared locally, not released)
-- Last known-good release: 0.2.2, tag `v0.2.2` at `1873f0a`, CI (Windows, Python 3.12 and 3.14) and CodeQL
-  green on that SHA, open alerts 0/0/0, asset `monsterhunter-forge-0.2.2.zip` sha256
-  `70700f1f15bcca21976b4432588df76e3c17da57e49b9d9c6bc51266096d6932` (downloaded back and matched
-  `SHA256SUMS`). The documented install command now passes `-ExecutionPolicy Bypass`: the 0.2.1 form failed on
+- Current version: 0.3.0 (released)
+- Last known-good release: 0.3.0, tag `v0.3.0` at `1b40345`, CI and CodeQL green on that SHA, open alerts
+  0/0/0, asset `monsterhunter-forge-0.3.0.zip` sha256
+  `b2ba7e58a416ea254d6b7cbcad06a2e8e54269352217821604d231642561a207` (downloaded back and matched
+  `SHA256SUMS`), installed and `mhforge doctor` ok. Previous: 0.2.2 at `1873f0a`. The documented install command now passes `-ExecutionPolicy Bypass`: the 0.2.1 form failed on
   the maintainer PC (effective policy Restricted), the new README command ran there with the full suite, exit 0,
   policy unchanged. `mhforge doctor` exit 0, `skills.ok` true, `mhforge --version` 0.2.2.
 - Rollback: 0.2.1, tag `v0.2.1` at `e0c7b6b`.
