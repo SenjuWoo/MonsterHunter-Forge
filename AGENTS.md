@@ -17,17 +17,26 @@ Optional MCP bridge: `python forge_mcp.py` (stdio; tools plan, capabilities, doc
    tools) reports on its own; a missing game or optional tool is a named warning with a fix, not a stop.
 2. `mhforge plan "<the request in the user's words>"`. Take the preset, options, steps, facts and avoid list
    from the answer. If the route is `free`, name the thing to change and ask again, or use `generic`.
-3. `mhforge new "<Name>" --preset <id> --set key=value ...`. The project is its own folder and Git repository,
+3. Find what the mod touches: `mhforge find <name>` (armor, weapon, monster, character, item), `mhforge game find
+   <words>`, `mhforge text <words>`, `mhforge types <class>`. Then `mhforge new "<Name>" --preset <id> --set key=value ...`. The project is its own folder and Git repository,
    outside this checkout and outside the game folder.
 4. Fill it. Scripts: edit the generated Lua; `mhforge api <table|object>` lists what REFramework really registers
    (`sdk`, `imgui`, `REManagedObject` ...), so no call is written from memory. Assets: `mhforge slots <project>`
-   lists the files each option needs; produce them with the tool the plan names, or copy them with
-   `mhforge import <project> <archive-or-folder> --option <dir>`.
-   To find a real path, id or example: `mhforge index`, then `mhforge ref <words>`, `mhforge ids`,
-   `mhforge inspect <archive>`.
+   lists the files each option needs. Write them with `--project <project>`: `mhforge edit` (tables, text,
+   materials), `mhforge decode` and `encode` (textures as .png, data as JSON), `mhforge mesh import | run | export`
+   (models, and with
+   `--physics` their jiggle and cloth chains, through a headless Blender), `mhforge game extract` (originals). `mhforge mesh preview` renders a model
+   so you can look at it. Copy from an archive or folder with `mhforge import <project> <source> --option <dir>`.
+   A missing tool is one command away and the error names it: `mhforge tools --install <id>` (ask the user before
+   the first download; `--dry-run` prints address and size).
+   Examples from installed mods: `mhforge index`, then `mhforge ref <words>`, `mhforge inspect <archive>`.
 5. `mhforge validate <project>`, then `mhforge package <project>`. Add `--strict` when every slot must be
    filled.
-6. Prove it. Scripts: `mhforge install <project> --scripts`, start the game, `mhforge log --script <id>`.
+6. Prove it. `mhforge live start --project <project>` starts the game with the project's files in place,
+   `mhforge live check --project <project>` says whether the engine took the models, materials and textures,
+   `mhforge live run --code "return ..."` reads any value back, `mhforge live shot` takes a picture of the game
+   window, `mhforge live stop` closes that game and removes the
+   files. The game window opens on the user's screen: say so first. Scripts for keeps: `mhforge install <project> --scripts`, start the game, `mhforge log --script <id>`.
    Archives: `mhforge install <project> --fluffy`, enable in the mod manager. `mhforge uninstall <project>`
    removes exactly what was installed.
 7. Report the tier reached: built, validated, loaded (log line seen), or seen in game. Never claim a tier you
@@ -56,11 +65,12 @@ suffix drift (after `mhforge index`); tell the maintainer as in Learning loop.
 ## Hard edges
 
 - Read-only inputs: the game folder, the mod manager's staging folder, other people's archives. Outputs inside
-  the game folder are refused; only `install` writes there.
-- The forge does not convert textures or edit meshes. `tex_info` reads headers only. Use the tools in
-  `mhforge tools`.
-- The game's own paks have an encrypted entry table. `pak list` reports the header and says so; unpack them
-  with the tool named in `mhforge tools`.
+  the game folder are refused; only `install` and `live` write there, with a receipt.
+- An edit starts from a file that decodes and encodes back byte for byte. When a command says a file is not exact,
+  look for another copy or edit it at run time with Lua; `--force` is there when you accept the difference.
+- Export a model with the skeleton, vertex groups and material names it came with. The game binds by name.
+- The game's own files come from `mhforge game`, not from `pak unpack`, which is for mod paks.
+- `live stop` closes only a game that `live start` launched. Never close the user's own session.
 - Lint warns, it does not prove a script runs. The log does.
 - Rise and World profiles are `unverified`.
 

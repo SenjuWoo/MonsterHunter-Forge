@@ -38,13 +38,12 @@ def sniff(head):
 
 
 def tex_info(head):
-    """Header facts of a .tex (Wilds layout, version 241106027). The mip payload may be compressed: the
-    stored bytes are reported, never decoded here."""
+    """Header facts of a .tex (Wilds layout, version 241106027) from its first bytes; tex.py reads the pixels."""
     if len(head) < 40 or head[:4] != b"TEX\x00":
         return None
     version, width, height, depth = struct.unpack_from("<IHHH", head, 4)
-    images, mip_byte = head[14], head[15]
-    mips = mip_byte >> 4
+    packed = struct.unpack_from("<H", head, 14)[0]
+    images, mips = packed & 0xFFF, packed >> 12
     fmt = struct.unpack_from("<I", head, 16)[0]
     out = {"version": version, "width": width, "height": height, "depth": depth, "images": images, "mips": mips,
            "format": fmt, "format_name": DXGI.get(fmt, "DXGI_%d" % fmt), "header_bytes": 40 + 16 * mips * max(images, 1)}

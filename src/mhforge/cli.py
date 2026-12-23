@@ -3,10 +3,9 @@
 import argparse
 import json
 import os
-import shutil
 import sys
 
-from . import __version__
+from . import __version__, datacmds, live, mesh
 from .core import CliError, ENV, FAIL, OK, ROOT, USAGE, data, posix
 
 
@@ -88,7 +87,7 @@ def _guard(path, a):
 # ---------------------------------------------------------------- commands
 
 def cmd_doctor(a):
-    from . import game, scan
+    from . import game, gamepak, scan
     groups, code = {}, OK
     forge = {"version": __version__, "root": ROOT, "python": sys.version.split()[0], "problems": []}
     for name in ("games", "facts", "routes", "presets", "tools", "lua-api"):
@@ -142,6 +141,12 @@ def cmd_doctor(a):
         groups["mod_managers"] = game.managers(gdir, prof) or {"note": "none found: mods can still be installed by hand"}
         slots = game.pak_slots(gdir)
         groups["paks"] = {"game_pak_families": slots["families"], "mod_paks": len(slots["pak_mods"])}
+        with gamepak.if_ready(prof, a.game_dir) as gf:
+            live = gf.suffixes() if gf else {}
+        old = {k: {"forge_profile": v, "game_uses": live[k]} for k, v in prof["suffix"].items() if live.get(k, v) != v}
+        groups["game_files"] = {"ok": not old, "indexed": bool(live), "drift": old} if live else {"note": "not indexed yet: mhforge game info"}
+        if old:
+            groups["game_files"]["fix"] = "the game moved to a new file version: update the forge, or edit data/games.json (suffix) to match"
         try:
             idx = scan.load_index(prof)
             drift = {}
@@ -150,52 +155,32 @@ def cmd_doctor(a):
                 best = max((k for k in idx["suffixes"] if k.startswith(kind + ".")), key=lambda k: idx["suffixes"][k])
                 if key == best and prof["suffix"].get(kind) not in (None, int(ver)):
                     drift[kind] = {"forge_profile": prof["suffix"][kind], "local_mods_use": int(ver), "files": n}
-            groups["suffixes"] = {"ok": not drift, "index_built": idx["built"], "drift": drift}
-            if drift:
+                    if live.get(kind) == prof["suffix"][kind]:
+                        drift[kind]["note"] = "the forge matches the game: these mod files are out of date"
+            real = [k for k in drift if "note" not in drift[k]]
+            groups["suffixes"] = {"ok": not real, "index_built": idx["built"], "drift": drift}
+            if real:
                 groups["suffixes"]["fix"] = "local mods mostly use a different suffix than the forge profile: the game was updated. Edit data/games.json (suffix) to match, or update the forge"
         except CliError:
             groups["suffixes"] = {"note": "no path index yet: run `mhforge index` to compare local mods' suffixes with the forge profile"}
-    groups["tools"] = _tools(prof, gdir)["summary"]
+    from . import toolbox
+    groups["tools"] = toolbox.status(gdir)["summary"]
     ok = code == OK
     return {"ok": ok, "exit": code, "groups": groups, "next": "mhforge plan \"<what you want to make>\""}, code
 
 
-def _tools(prof, gdir):
-    rows, missing = [], []
-    appdata = os.environ.get("APPDATA", "")
-    blender_roots = []
-    broot = os.path.join(appdata, "Blender Foundation", "Blender")
-    if appdata and os.path.isdir(broot):
-        for ver in os.listdir(broot):
-            blender_roots += [os.path.join(broot, ver, "scripts", "addons"), os.path.join(broot, ver, "extensions", "user_default"),
-                              os.path.join(broot, ver, "extensions", "blender_org")]
-    for t in data("tools")["tools"]:
-        d, found = t.get("detect", {}), None
-        if d.get("command"):
-            found = shutil.which(d["command"])
-        if not found and d.get("game_file") and gdir:
-            p = os.path.join(gdir, *d["game_file"].split("/"))
-            found = p if os.path.exists(p) else None
-        if not found and d.get("env"):
-            found = os.environ.get(d["env"]) if os.environ.get(d["env"]) and os.path.exists(os.environ[d["env"]]) else None
-        if not found and d.get("blender_addon"):
-            want = d["blender_addon"].lower().replace("-", "").replace("_", "")
-            for r in blender_roots:
-                for n in (os.listdir(r) if os.path.isdir(r) else []):
-                    if want in n.lower().replace("-", "").replace("_", ""):
-                        found = os.path.join(r, n)
-        rows.append({"id": t["id"], "name": t["name"], "for": t["for"], "found": found, "url": t["url"], "license": t["license"],
-                     "version_seen_online": t["version"], "needed_for": t.get("required_for", [])})
-        if not found and d:
-            missing.append(t["id"])
-    return {"tools": rows, "summary": {"found": [r["id"] for r in rows if r["found"]], "not_found": missing,
-                                       "note": "a tool is only needed for the routes that name it: mhforge tools"}}
-
-
 def cmd_tools(a):
+    from . import toolbox
+    if a.remove:
+        return {"ok": True, **toolbox.remove(a.remove)}, OK
+    if a.install:
+        r = toolbox.install(a.install, a.source, a.dry_run, a.force)
+        ok = not r["not_installed"]
+        if not ok:
+            r["fix"] = "run the same command without --from to download them, or point --from at the right folder"
+        return {"ok": ok, **r}, OK if ok else FAIL
     prof, gdir = _game(a, need=False)
-    t = _tools(prof, gdir)
-    return {"ok": True, "note": data("tools")["note"], **t}, OK
+    return {"ok": True, "note": data("tools")["note"], **toolbox.status(gdir)}, OK
 
 
 def cmd_plan(a):
@@ -334,7 +319,13 @@ def cmd_validate(a):
     if os.path.isfile(a.path) and a.path.lower().endswith(".zip"):
         r = validate.validate_archive(a.path, game.profile(a.game))
     else:
-        r = validate.validate_project(project.load(a.path))
+        from . import content, gamepak
+        proj = project.load(a.path)
+        r = validate.validate_project(proj)
+        with gamepak.if_ready(game.profile(proj["game"]), a.game_dir) as gf:
+            found = content.check(proj, game.profile(proj["game"]), gf)
+            r["compared_with_the_game"] = gf is not None
+        r["issues"], r["warnings"] = r["issues"] + found, r["warnings"] + len(found)
     if a.strict and r["warnings"]:
         r["ok"] = False
     if not r["ok"]:
@@ -376,7 +367,7 @@ def cmd_install(a):
         dist = os.path.join(proj["_dir"], "dist")
         zips = sorted((os.path.join(dist, f) for f in os.listdir(dist) if f.endswith("-%s.zip" % proj["version"])), key=os.path.getmtime) if os.path.isdir(dist) else []
         archive = zips[-1] if zips else None
-    return {"ok": True, **deploy.install(proj, gdir, prof, a.scripts, a.fluffy, a.option, archive, a.force)}, OK
+    return {"ok": True, **deploy.install(proj, gdir, prof, a.scripts, a.fluffy, a.option, archive, a.force, a.loose)}, OK
 
 
 def cmd_uninstall(a):
@@ -447,7 +438,9 @@ def cmd_ref(a):
 
 
 def cmd_conflicts(a):
-    from . import game, scan
+    from . import game, project, scan
+    if a.project:
+        return {"ok": True, **scan.project_conflicts(game.profile(a.game), project.load(a.project), None if a.full else a.limit)}, OK
     return {"ok": True, **scan.conflicts(game.profile(a.game), None if a.full else a.limit)}, OK
 
 
@@ -530,7 +523,7 @@ def cmd_pak(a):
         toc = pak.read_toc(a.target)
         if toc["encrypted"]:
             raise CliError("this pak has an encrypted entry table (a game pak)", FAIL,
-                           fix="unpack game paks with ree-pak-gui and a path list: mhforge tools")
+                           fix="the game's own files come out by name: mhforge game find <words>, then mhforge game extract <words> --out <folder>")
         from . import formats
         known = pak.name_map(_names(a.names)) if a.names else {}
         named = 0
@@ -610,7 +603,7 @@ def cmd_capabilities(a):
 
 EXAMPLES = {
     "doctor": "mhforge doctor", "plan": "mhforge plan \"revealing version of the Bale armor with jiggle physics\"",
-    "capabilities": "mhforge capabilities package", "facts": "mhforge facts pak", "api": "mhforge api REManagedObject", "tools": "mhforge tools",
+    "capabilities": "mhforge capabilities package", "facts": "mhforge facts pak", "api": "mhforge api REManagedObject", "tools": "mhforge tools --install rsz-types path-list",
     "presets": "mhforge presets armor-replace", "new": "mhforge new \"Quick Carve\" --preset lua-hook --set type=app.GUIManager --set method=lateUpdateApp",
     "slots": "mhforge slots .", "option": "mhforge option . \"My Mod - Red\" --addon-for main", "slot": "mhforge slot . main Art/Model/Character/ch03/034/001/2/tex/a_ALBD.tex",
     "set": "mhforge set . author=Me packing=pak", "lint": "mhforge lint .", "validate": "mhforge validate .", "package": "mhforge package .",
@@ -619,7 +612,7 @@ EXAMPLES = {
     "ref": "mhforge ref ch03 034 mesh", "conflicts": "mhforge conflicts", "ids": "mhforge ids armor",
     "import": "mhforge import . \"Some Mod.zip\" --from-option \"Body 1\" --filter \"\\.mdf2\\.\"",
     "pak": "mhforge pak pack options/main --out my_mod.pak", "fbs": "mhforge fbs scale . --match Bust --factor 1.3 --only Scalevec",
-    "verify": "mhforge verify --quick",
+    "verify": "mhforge verify --quick", **datacmds.EXAMPLES, **mesh.EXAMPLES, **live.EXAMPLES,
 }
 
 
@@ -634,7 +627,7 @@ def build_parser():
 
     def add(name, fn, desc):
         sp = sub.add_parser(name, parents=[common], description=desc, help=desc)
-        sp.set_defaults(fn=fn)
+        sp.set_defaults(fn=fn, guard=_guard)
         subs[name] = sp
         return sp
 
@@ -653,7 +646,12 @@ def build_parser():
     sp.add_argument("name", nargs="?", help="table, object or enum, e.g. sdk, imgui, REManagedObject, RETypeDefinition, imgui.ImGuiKey")
     sp.add_argument("--find", help="search every member name for this text")
     sp.add_argument("--limit", type=int, default=40, help="most --find hits to print")
-    add("tools", cmd_tools, "External tools the routes use, what each is for and which are on this machine.")
+    sp = add("tools", cmd_tools, "External tools the routes use: what each is for, which are on this machine, and a pinned installer.")
+    sp.add_argument("--install", nargs="+", metavar="ID", help="fetch these tools (or: all) at the pinned version, hash checked, into the forge's home folder")
+    sp.add_argument("--from", dest="source", metavar="PATH", help="with --install: take the files from here instead of downloading; the hash must match")
+    sp.add_argument("--dry-run", action="store_true", help="with --install: show address, size and folder, fetch nothing")
+    sp.add_argument("--force", action="store_true", help="with --install: replace a copy that is already there")
+    sp.add_argument("--remove", metavar="ID", help="delete a copy the forge installed")
     sp = add("presets", cmd_presets, "List the mod presets, or show one preset's options and steps.")
     sp.add_argument("id", nargs="?", help="preset id")
     sp.add_argument("--adult", action="store_true", help="list only the adult presets")
@@ -694,12 +692,13 @@ def build_parser():
     sp.add_argument("project", help="project folder")
     sp.add_argument("--part", choices=["major", "minor", "patch"], help="which number to raise (default: patch)")
     sp.add_argument("--to", help="set an exact version")
-    sp = add("install", cmd_install, "Deploy on request: --scripts copies reframework/ files into the game, --fluffy hands the zip to Fluffy Mod Manager.")
+    sp = add("install", cmd_install, "Deploy on request: --scripts copies reframework/ files into the game, --loose every file for a test, --fluffy hands the zip to Fluffy Mod Manager.")
     sp.add_argument("project", help="project folder")
     sp.add_argument("--scripts", action="store_true", help="copy the option's reframework/ files into <game>/reframework")
+    sp.add_argument("--loose", action="store_true", help="place the option's natives/ and reframework/ files directly, to test without a mod manager (uninstall removes them)")
     sp.add_argument("--fluffy", action="store_true", help="copy the built zip into Fluffy Mod Manager's Mods folder")
     sp.add_argument("--option", help="which option (needed when the project has several)")
-    sp.add_argument("--force", action="store_true", help="overwrite a file the forge did not install (it is backed up)")
+    sp.add_argument("--force", action="store_true", help="replace a file the forge did not install (it is moved aside and put back on uninstall)")
     sp = add("uninstall", cmd_uninstall, "Remove exactly what install wrote, restoring anything it replaced.")
     sp.add_argument("project", help="project folder")
     sp = add("log", cmd_log, "Read REFramework's log of the last session: build, scripts and paks loaded, errors by source.")
@@ -717,6 +716,7 @@ def build_parser():
     sp.add_argument("--limit", type=int, default=25, help="most results to print")
     sp.add_argument("--full", action="store_true", help="every match")
     sp = add("conflicts", cmd_conflicts, "Mods that ship the same game file.")
+    sp.add_argument("--project", help="only what overlaps with this mod project")
     sp.add_argument("--limit", type=int, default=30, help="most pairs to print")
     sp.add_argument("--full", action="store_true", help="every pair")
     sp = add("ids", cmd_ids, "Id tables read from local mods (armor folders and the mods that replace them).")
@@ -744,6 +744,9 @@ def build_parser():
     sp.add_argument("--only", help="scale: only keys containing this text, e.g. Scalevec")
     sp.add_argument("--with", dest="other", help="blend: the other preset")
     sp.add_argument("--t", type=float, default=0.5, help="blend: 0 keeps this preset, 1 copies the other")
+    datacmds.register(add)
+    mesh.register(add)
+    live.register(add)
     sp = add("verify", cmd_verify, "The forge's own gate: data, version mirrors, command reference, every preset scaffolded and packaged twice, tests.")
     sp.add_argument("--quick", action="store_true", help="skip the test suite and the real-install checks")
     return p, subs

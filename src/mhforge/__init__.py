@@ -1,3 +1,3 @@
 """Monster Hunter Forge: scaffold, check, pack and ship Monster Hunter mods from the command line."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

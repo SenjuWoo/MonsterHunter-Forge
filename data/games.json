@@ -21,9 +21,9 @@
       "pak": true,
       "suffix": {
         "mesh": 241111606, "tex": 241106027, "mdf2": 45, "user": 3, "pfb": 18, "chain2": 14, "clsp": 3,
-        "msg": 23, "jcns": 29
+        "msg": 23, "jcns": 102
       },
-      "suffix_note": "Counted over 120 installed mod archives; a suffix moves with game updates, so `mhforge doctor` and `mhforge index` report what the local mods use now.",
+      "suffix_note": "Read from the newest paks of Steam build 26623353; a suffix moves with game updates, so `mhforge doctor` compares this list with the installed game (after `mhforge game info`) and with the local mods.",
       "character_groups": {
         "ch02": "hunter body: per-armor skeleton, hair and physics parameters (user, chain2)",
         "ch03": "hunter armor models (mesh, mdf2, chain2, clsp)",

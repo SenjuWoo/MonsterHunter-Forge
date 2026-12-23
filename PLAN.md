@@ -5,5 +5,5 @@ Pending and active rows only. Finished work leaves at release: CHANGELOG.md and 
 
 | ID | Task | Status | Blocked on | Verify |
 |---|---|---|---|---|
-| P1 | Take one asset mod (texture or armor preset) to the "seen in game" tier | blocked | REFramework nightly that survives the game build of 2026-12-03 (crash about 70 s in with 01466; 01480, which carries the #1916 Wilds crash fix from 01473, is the next to try) | `mhforge doctor` with no crash warning after a session; mod visible in game; `mhforge log` clean |
 | P2 | Measure the Rise and World profiles and lift them from `unverified` | pending | an install of either game | `tests/test_real.py` style checks against that install; facts re-tiered in `data/facts.json` |
+| P3 | Judge an edited physics chain in motion | pending | a play session wearing the edited armor (Hope body, `mesh export --physics only`) | the difference between two damping values is visible in game; fact `physics-chains` updated |

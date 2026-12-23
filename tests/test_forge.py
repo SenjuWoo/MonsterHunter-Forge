@@ -104,7 +104,7 @@ class PakTests(Base):
         self.assertEqual(toc["entries"], [])
         code, out = run("pak", "unpack", p, "--out", self.path("x"))
         self.assertEqual(code, FAIL)
-        self.assertIn("ree-pak-gui", out["fix"])
+        self.assertIn("mhforge game extract", out["fix"])
 
     def test_paths_outside_natives_and_case_twins_are_refused(self):
         a = self.path("a.bin")
@@ -140,7 +140,7 @@ class FormatTests(Base):
 
     def test_sniff_and_samples_agree(self):
         for kind, version in (("mesh", 1), ("mdf2", 45), ("tex", 241106027), ("user", 3), ("pfb", 18), ("clsp", 3),
-                              ("chain2", 14), ("jcns", 29), ("msg", 23)):
+                              ("chain2", 14), ("jcns", 102), ("msg", 23)):
             self.assertEqual(formats.sniff(formats.sample(kind, version)), kind)
 
     def test_tex_header(self):

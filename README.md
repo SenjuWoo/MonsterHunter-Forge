@@ -1,15 +1,19 @@
 # Monster Hunter Forge
 
 A command-line toolkit that lets any AI agent (or a person) make Monster Hunter mods end to end: route a request
-in plain words to a preset, scaffold the project, check it, package it the way mod managers expect, and read the
-game's log to prove it loaded.
+in plain words to a preset, find the game's files by name, edit models, textures, data and text, check and package
+the result the way mod managers expect, and prove in the running game that it loaded.
 
 Monster Hunter Wilds is the measured target. Rise and World have profiles marked `unverified`: the commands run,
 their facts are not yet confirmed against an install.
 
-- Windows is the supported host. Standard library Python only (3.10+); no packages to install, nothing downloaded.
+- Windows is the supported host. Standard library Python only, 3.10 or newer; 3.14 is best (it reads the game's
+  zstd compressed files itself, older versions need the `zstandard` package or the `zstd` program for that).
+- Nothing is downloaded until you run `mhforge tools --install`. Each download is pinned to a hash and kept in
+  `.mhforge/tools` in your home folder.
 - Every command prints one JSON object and exits 0 (ok), 1 (failed), 2 (usage), 3 (environment).
-- The game folder and mod-manager folders are read-only inputs. Only `install` writes there, with a receipt.
+- The game folder and mod-manager folders are read-only inputs. Only `install` and
+  `live` write there, with a receipt, and `uninstall` and `live stop` undo it.
 
 ## Install
 
@@ -28,6 +32,12 @@ whose policy blocks scripts (the Windows default) without changing the policy.
 
 The installer runs the offline tests, copies the agent skill into existing agent skill folders, puts `mhforge`
 on PATH and runs `mhforge doctor`. Without it, `mhforge.cmd` in the checkout works as is.
+
+To edit models, textures and data, fetch the tools once (Blender is the large one; `--dry-run` lists sizes first):
+
+```powershell
+mhforge tools --install all
+```
 
 ## Sixty seconds
 
@@ -49,6 +59,24 @@ mhforge slots "Hope Unbound"
 
 ```powershell
 mhforge package "Hope Unbound"
+```
+
+Change a value and see it in the running game:
+
+```powershell
+mhforge new "Rich Hunter" --preset data-edit
+```
+
+```powershell
+mhforge edit GameDesign/Common/Item/ItemData.user --where _ItemId=ITEM_0002 --set _SellPrice=4321 --project "Rich Hunter"
+```
+
+```powershell
+mhforge live start --project "Rich Hunter"
+```
+
+```powershell
+mhforge live stop
 ```
 
 `plan` answers with the preset, its options, the ordered steps, the facts that matter (each with its evidence
@@ -83,16 +111,24 @@ large as a bundle with dozens of selectable variants and add-ons.
 Adult mods of adult characters are a supported category, not an afterthought: the adult presets are complete
 option bundles with the same checks and packaging as everything else.
 
-## What the forge does and what it leaves to other tools
+## What the forge does
 
-Does: routing, facts with evidence tiers, scaffolding, Lua templates and lint, path and version-suffix checks,
-file sniffing, texture header info, mod pak read and write (byte-identical rebuild of real mod paks), path
-hashing, mod archive inspection, an index of your installed mods to copy paths from, conflict listing, Female
-Body Sliders preset maths, packaging, Fluffy and script install with receipts, REFramework log analysis.
+| Job | Commands |
+|---|---|
+| Turn a request into a plan, options and steps | `plan`, `presets`, `facts` |
+| Find files by armor, weapon, monster, character or item name, by path or by text | `find`, `game`, `text` |
+| Read and change data tables, prefabs, scenes, materials and text | `query`, `edit`, `decode`, `encode` |
+| Textures to `.png` or `.dds` and back, with mips and the original's format | `decode`, `encode --like` |
+| Models and their physics chains: preview, import with materials, run a Blender script, export | `mesh` |
+| Classes, fields, enums and methods of the game; REFramework's Lua API | `types`, `api`, `lint` |
+| Projects with options and add-ons, checks, reproducible archives, mod paks | `new`, `slots`, `validate`, `package`, `pak` |
+| The running game: start, run Lua, read values, take a picture, check that models load, stop | `live`, `log` |
+| Installed mods: list, inspect, conflicts, install and uninstall with receipts | `scan`, `inspect`, `index`, `conflicts`, `install` |
 
-Leaves to their own tools: mesh editing (Blender with RE Mesh Editor), texture conversion to `.tex`, physics
-chain editing, unpacking the game's own encrypted paks, RSZ data editing. `mhforge tools` lists each one, what
-it is for and whether it is on this machine. The forge then checks and packages what those tools produce.
+A decoded file is compared with the original before it may be edited: what does not survive a decode and encode
+byte for byte is refused unless you force it.
+
+Leaves to other tools: the modelling and painting themselves (Blender, any image editor). `mhforge tools` lists each tool, what it is for and whether it is on this machine.
 
 ## Reference
 

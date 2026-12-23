@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0 - 2026-12-22
+
+From a request to a mod seen loading in the running game, without leaving the forge: find, extract, edit, build, test.
+
+- Find anything by name: `mhforge find` (armor, weapons, monsters, characters with their outfits, items),
+  `mhforge game find | extract` (every file in the game's paks, encrypted ones included), `mhforge text` (every line
+  of game text and the GUID that data files use).
+- Edit anything: `mhforge query` and `mhforge edit` for data tables, prefabs, materials and text; `mhforge decode`
+  and `mhforge encode` for the same files as JSON and for textures as `.png` or `.dds`, with mips and the original's
+  format. A file that does not come back byte for byte is refused unless forced.
+- Models: `mhforge mesh info | import | preview | run | export` through a headless Blender, with materials, textures
+  and, with `--physics`, the jiggle and cloth chains.
+- The running game: `mhforge live start` puts a project's files in place and launches, `live run` executes Lua and
+  returns the values, `live check` says whether the engine took the models, materials and textures, `live shot`
+  takes a picture of the game window, `live stop` closes that game and takes the files out again.
+- `mhforge types`: fields, enums and, after one `live dump`, every method of the game's classes.
+- `mhforge tools --install`: Blender with the RE Engine add-ons, texconv, path and type lists. Each download is
+  pinned to a version and a hash and kept in the user's home folder.
+- `mhforge validate` opens the files: unreadable content, resources that neither the project nor the game has,
+  tables with fewer rows than the game's, textures without mips. `mhforge conflicts --project` lists the installed
+  mods that ship the same files.
+- `mhforge install --loose` for a quick test without a mod manager.
+
+Fixed
+
+- `install --force` over a file that a mod manager had deployed as a link changed the manager's own copy. Existing
+  files are now renamed aside and renamed back by `uninstall`; the receipt is written before each file, so an
+  interrupted install can be undone.
+- An installed file that was edited in the game folder is no longer overwritten without a word: `install` stops and
+  names it, and `--force` keeps the edited copy beside it. An edit made during a live session is moved to
+  `~/.mhforge/live-edits`, and the game folder gets its own file back. `uninstall` leaves a script's settings file alone when it
+  was there before the install.
+- The current `.jcns` version is 102, not 29. `mhforge doctor` now compares the version list with the installed game.
+- Presets, facts and steps say how each file is found and made instead of naming a separate program for it.
+
 ## 0.3.0 - 2026-12-22
 
 The Lua API as REFramework really registers it, and routing that understands more requests.

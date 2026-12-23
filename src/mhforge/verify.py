@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from . import __version__, docgen, formats, game as gamemod, lualint, package, pak, project, validate
-from .core import ROOT, data, read_json, sha256, write_json, write_text
+from .core import ROOT, data, sha256, write_json, write_text
 
 
 def _data_checks():

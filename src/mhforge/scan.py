@@ -67,7 +67,7 @@ def inspect_pak(path, names=None):
     toc = pak.read_toc(path)
     out = {k: toc[k] for k in ("path", "size", "version", "features", "files", "encrypted")}
     if toc["encrypted"]:
-        out["note"] = "entry table is encrypted (a game pak): unpack it with ree-pak-gui and a path list (mhforge tools)"
+        out["note"] = "entry table is encrypted (a game pak): mhforge game find and mhforge game extract read its files by name"
         return out
     known = pak.name_map(names or [])
     kinds = collections.Counter()
@@ -264,6 +264,26 @@ def conflicts(prof, limit=30):
             "truncated": max(0, len(pairs) - limit),
             "note": "possible conflicts: two archives ship the same game file, so whichever the mod manager installs last wins. "
                     "Options of one mod that replace each other on purpose are not listed."}
+
+
+def project_conflicts(prof, proj, limit=30):
+    """Installed mods that ship a file this project ships too."""
+    from . import project
+    idx = load_index(prof)
+    where = {p.lower(): owners for p, owners in idx["paths"].items()}
+    mods, files = {}, 0
+    for o in proj["options"]:
+        root = project.option_dir(proj, o)
+        for f in walk_files(root) if os.path.isdir(root) else []:
+            names = {idx["mods"][i]["name"] for i in where.get(f.lower(), [])} - {o["name"], proj["name"]}
+            files += bool(names)
+            for n in names:
+                mods.setdefault(n, []).append(f)
+    rows = sorted(mods.items(), key=lambda x: (-len(x[1]), x[0]))
+    limit = len(rows) if limit is None else limit
+    return {"project": proj["name"], "files_other_mods_provide_too": files,
+            "mods": [{"mod": n, "shared_files": len(fs), "files": fs[:5]} for n, fs in rows[:limit]], "truncated": max(0, len(rows) - limit),
+            "note": "whichever the mod manager installs last wins the shared files; the index knows the mods found by mhforge index"}
 
 
 def ids(prof, what="armor"):
