@@ -2,18 +2,17 @@
 
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
-- Current version: 0.4.0 (candidate)
-- Last known-good release: 0.3.0, tag `v0.3.0` at `1b40345`, CI and CodeQL green on that SHA, open alerts
-  0/0/0, asset `monsterhunter-forge-0.3.0.zip` sha256
-  `b2ba7e58a416ea254d6b7cbcad06a2e8e54269352217821604d231642561a207` (downloaded back and matched
-  `SHA256SUMS`), installed and `mhforge doctor` ok. Previous: 0.2.2 at `1873f0a`.
-- Rollback: 0.2.1, tag `v0.2.1` at `e0c7b6b`.
+- Current version: 0.4.0 (released)
+- Last known-good release: 0.4.0, tag `v0.4.0` at `bef2f3d`, CI and CodeQL green on that SHA, open alerts
+  0/0/0, asset `monsterhunter-forge-0.4.0.zip` sha256
+  `eff5799d08d3b137d389d9d796daf202c40e55393c571e1353703f3bf07a1a81` (downloaded back and matched
+  `SHA256SUMS`), installed and `mhforge doctor` ok.
+- Rollback: 0.3.0, tag `v0.3.0` at `1b40345`.
 - Publication: GitHub public, MIT (https://github.com/SenjuWoo/MonsterHunter-Forge).
 
 ## Next action
 
-Release 0.4.0 (`docs/RELEASE.md`). After that nothing is blocked: PLAN P2 needs a Rise or World install, P3 a play
-session.
+Nothing is blocked. PLAN P2 needs a Rise or World install, P3 a play session.
 
 ## Open limits
 
