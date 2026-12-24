@@ -17,8 +17,8 @@
       "tested": "nightly-01466-898a2848404dd38e103099e07f9bd23300672d5d",
       "adopt": "STATE.md",
       "note": "Build the forge is measured against (01466); the stable tag lags Wilds updates (data/facts.json). Three game sessions on 2026-12-22 with game build 26623353 ran without a crash.",
-      "hold": "01466 works with the current game build, so there is no reason to swap the REFramework a working setup uses. Reviewed to 01480 on 2026-12-22: the registered Lua names are the same as in 01466. Lifts when a game update needs a newer nightly; then regenerate data/lua-api.json with tools/gen_lua_api.py.",
-      "hold_at": "nightly-01480-d8f215acbb7c69edfe959a8c60730f6910b12e52"
+      "hold": "01466 works with the current game build, so there is no reason to swap the REFramework a working setup uses. Reviewed to 01481 on 2026-12-23: the registered Lua names are the same as in 01466, and 01480 to 01481 changes only a type-dump script of the REFramework repository (reversing/rsz/emulation-dumper.py), nothing in the DLL's source. Lifts when a game update needs a newer nightly; then regenerate data/lua-api.json with tools/gen_lua_api.py.",
+      "hold_at": "nightly-01481-186a3435b7ce4ff4ac270aa9f9605436c7836786"
     },
     {
       "id": "re-mesh-editor",
