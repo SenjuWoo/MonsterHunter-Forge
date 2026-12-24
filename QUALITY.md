@@ -5,10 +5,10 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.4.0
-Commit: c948fb78d49c535643085f4eb9dd2c4b0ebda68c
+Commit: 680aa72afebf3c1e85992e9d4897e4b6bbbfb1e0
 Date: 2026-12-22
 Assessor: claude-opus-5-6
-Verdict: strong
+Verdict: solid
 Bar: this forge's own v0.3.0 release; for each format, the community tool that handles it
 
 | Dimension | Score | Evidence |
