@@ -668,6 +668,21 @@ class CliTests(Base):
         self.assertIn("options", run("presets", "armor-revealing")[1])
         self.assertIn("reframework", [t["id"] for t in run("tools")[1]["tools"]])
 
+    def test_a_renamed_program_is_found_under_both_names(self):
+        from mhforge import toolbox
+        suffix = ".exe" if os.name == "nt" else ""
+        for name in ("REE Pak Tool", "ree-pak-gui"):
+            folder = self.path("bin " + name)
+            os.makedirs(folder)
+            program = os.path.join(folder, name + suffix)
+            open(program, "wb").close()
+            os.chmod(program, 0o755)
+            with mock.patch.dict(os.environ, {"PATH": folder}):
+                path, how = toolbox.locate("ree-pak-gui")
+            self.assertEqual((os.path.basename(path).lower(), how), ((name + suffix).lower(), "path"))
+        with mock.patch.dict(os.environ, {"PATH": self.path("empty")}):
+            self.assertEqual(toolbox.locate("ree-pak-gui"), (None, None))
+
     def test_other_game_profiles_are_marked_unverified(self):
         code, out = run("plan", "armor", "--game", "rise")
         self.assertEqual(out["game"]["support"], "unverified")

@@ -58,8 +58,9 @@ def locate(tid, gdir=None):
     p = managed(t)
     if p:
         return p, "forge"
-    if d.get("command"):
-        p = shutil.which(d["command"])
+    names = d.get("command") or []
+    for name in [names] if isinstance(names, str) else names:  # a list: the program was renamed
+        p = shutil.which(name)
         if p:
             return p, "path"
     if d.get("game_file") and gdir:

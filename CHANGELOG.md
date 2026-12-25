@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 - 2026-12-25
+
+The pak viewer `ree-pak-gui` became `REE Pak Tool` in its version 0.7.
+
+- `mhforge tools` finds it under its new and its old program name. A fresh install of 0.7 was reported as missing.
+- It is listed as optional now. The list said that extracting needs it, although `mhforge game find | extract` read the
+  game's paks, encrypted ones included, without this viewer since 0.4.0.
+
 ## 0.4.0 - 2026-12-22
 
 From a request to a mod seen loading in the running game, without leaving the forge: find, extract, edit, build, test.
