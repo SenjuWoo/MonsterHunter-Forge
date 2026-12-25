@@ -3,11 +3,11 @@
 - Goal: a forge that lets any AI agent make any Monster Hunter mod, with presets and options, adult content
   included, from request to packaged and verified.
 - Current version: 0.4.1
-- Last known-good release: 0.4.0, tag `v0.4.0` at `bef2f3d`, CI and CodeQL green on that SHA, open alerts
-  0/0/0, asset `monsterhunter-forge-0.4.0.zip` sha256
-  `eff5799d08d3b137d389d9d796daf202c40e55393c571e1353703f3bf07a1a81` (downloaded back and matched
+- Last known-good release: 0.4.1, tag `v0.4.1` at `f96a1d3`, CI and CodeQL green on that SHA, open alerts
+  0/0/0, asset `monsterhunter-forge-0.4.1.zip` sha256
+  `1948f993ffc3fa09d29bfced0ef6fb296e3f82d13261a790d591dc25f79ced8f` (downloaded back and matched
   `SHA256SUMS`), installed and `mhforge doctor` ok.
-- Rollback: 0.3.0, tag `v0.3.0` at `1b40345`.
+- Rollback: 0.4.0, tag `v0.4.0` at `bef2f3d`.
 - Publication: GitHub public, MIT (https://github.com/SenjuWoo/MonsterHunter-Forge).
 
 ## Next action
